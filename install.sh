@@ -56,9 +56,18 @@ dotfiles_mode() {  # chezmoi + this repository for the current user
   src=$(chezmoi source-path 2>/dev/null || echo "$HOME/.local/share/chezmoi")
   if [[ -d $src/.git ]]; then
     say "updating $src"
+    local origin head want
+    origin=$(git -C "$src" remote get-url origin 2>/dev/null || true)
+    [[ ${origin%.git} == "${REPO%.git}" ]] \
+      || die "refusing $src: origin is '${origin:-none}', expected $REPO"
     git -C "$src" fetch -q origin || die "cannot fetch origin in $src"
     git -C "$src" checkout -q "$ref" || die "cannot check out $ref in $src"
-    git -C "$src" merge -q --ff-only "origin/$ref" 2>/dev/null || true
+    if git -C "$src" rev-parse --verify --quiet "refs/remotes/origin/$ref" >/dev/null; then
+      git -C "$src" merge -q --ff-only "origin/$ref" || die "cannot fast-forward $src to origin/$ref"
+    fi
+    head=$(git -C "$src" rev-parse HEAD 2>/dev/null) || die "cannot read HEAD in $src"
+    want=$(git -C "$src" rev-parse "$ref^{commit}" 2>/dev/null) || die "unknown ref $ref in $src"
+    [[ $head == "$want" ]] || die "$src is at $head, expected $want for $ref"
   else
     say "cloning xcloud-gg/dotfiles@$ref into $src"
     fetch_repo "$src" "$ref" || die "cannot fetch $REPO@$ref"

@@ -84,16 +84,16 @@ mkdir -p /tmp/opencode
 echo "== Fragment ($FRAG) =="
 cat "$FRAG"
 echo
-echo "== Operator: install it (one time) =="
-echo "sudo install -o root -g root -m 0440 $FRAG /etc/sudoers.d/pave-$TAG"
-echo "sudo visudo -c   # must print \"/etc/sudoers: parsed OK\" (checks all files too)"
-echo
 if [[ "$DURATION" == always ]]; then
   echo "== Grant is PERMANENT. Review/remove whenever =="
-  echo "sudo rm -f /etc/sudoers.d/pave-$TAG"
+  echo "sudo install -o root -g root -m 0440 $FRAG /etc/sudoers.d/pave-$TAG"
+  echo "sudo visudo -c   # must print \"/etc/sudoers: parsed OK\" (checks all files too)"
+  echo "sudo rm -f /etc/sudoers.d/pave-$TAG   # to remove the grant"
 else
-  echo "== Auto-expire in ${MINUTES}m (run with the install, same sudo session) =="
-  echo "sudo systemd-run --on-active=${MINUTES}m --unit=pave-expire-$TAG /usr/bin/rm -f /etc/sudoers.d/pave-$TAG"
+  echo "== Arm the expiry FIRST, then install (same sudo session) =="
+  echo "sudo systemd-run --on-active=${MINUTES}m --unit=pave-expire-$TAG /usr/bin/rm -f /etc/sudoers.d/pave-$TAG || { echo 'timer failed; not installing'; exit 1; }"
+  echo "sudo install -o root -g root -m 0440 $FRAG /etc/sudoers.d/pave-$TAG"
+  echo "sudo visudo -c   # must print \"/etc/sudoers: parsed OK\" (checks all files too)"
   echo "sudo rm -f /etc/sudoers.d/pave-$TAG   # or remove it manually at any time"
 fi
 echo

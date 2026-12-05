@@ -19,10 +19,13 @@ for f in \
   dot_config/qt6ct/qt6ct.conf.tmpl \
   dot_config/opencode/create_private_cli.json \
   dot_local/bin/executable_xcloud-dots \
-  run_once_after_configure-green-theme.sh \
+  dot_config/opencode/skills/pave/executable_pave-unlock \
   docs/HOTKEYS.md docs/THEME.md; do
   check_file "$f"
 done
+
+[[ ! -e run_once_after_configure-green-theme.sh ]] \
+  && ok "no apply-time theme hook" || bad "apply-time theme hook still present"
 
 # 2. DMS-owned files must not be managed by chezmoi (it would revert them).
 if git ls-files 2>/dev/null | grep -qE '^dot_config/(hypr/dms/|dms/|kitty/dank-|gtk-[34]\.0/dank-colors\.css|qt6ct/colors/|dgop/)'; then
@@ -36,7 +39,7 @@ python3 -m json.tool dot_config/opencode/create_private_cli.json >/dev/null 2>&1
   && ok "json: opencode cli" || bad "invalid opencode cli.json"
 
 # 4. Shell syntax.
-for f in dot_local/bin/executable_xcloud-dots run_once_after_configure-green-theme.sh install.sh tests/verify.sh; do
+for f in dot_local/bin/executable_xcloud-dots dot_config/opencode/skills/pave/executable_pave-unlock install.sh tests/verify.sh; do
   bash -n "$f" 2>/dev/null && ok "shell: $f" || bad "shell syntax: $f"
 done
 
@@ -58,8 +61,16 @@ grep -q 'dank-colors.css' dot_config/gtk-3.0/gtk.css \
   && ok "GTK palette imported" || bad "GTK palette import missing"
 grep -q 'color_scheme_path' dot_config/qt6ct/qt6ct.conf.tmpl \
   && ok "Qt palette configured" || bad "qt6ct config missing"
-grep -q '\[ "${PWD:-}" = "${HOME:-/nonexistent}" \]' run_once_after_configure-green-theme.sh \
-  && ok "theme hook is destination-aware" || bad "theme hook is not destination-aware"
+grep -q 'refusing $src: origin is' install.sh \
+  && ok "installer checks source origin" || bad "installer trusts the source origin"
+grep -q 'cannot fast-forward $src to origin/$ref' install.sh \
+  && ok "installer aborts on stale source" || bad "installer ignores fast-forward failure"
+grep -q 'expected $want for $ref' install.sh \
+  && ok "installer verifies checked-out revision" || bad "installer does not verify revision"
+run_line=$(grep -n 'systemd-run --on-active' dot_config/opencode/skills/pave/executable_pave-unlock | cut -d: -f1)
+write_line=$(grep -n '> "\$FRAG"' dot_config/opencode/skills/pave/executable_pave-unlock | cut -d: -f1)
+[[ -n $run_line && -n $write_line && $run_line -lt $write_line ]] \
+  && ok "pave arms expiry before the grant" || bad "pave writes the grant before arming expiry"
 grep -q '^\.config/hypr/dms/\*\*' .chezmoiignore \
   && ok "ignore rules use target paths" || bad "ignore rules are not target paths"
 

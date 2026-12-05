@@ -33,6 +33,33 @@ case "$MIN" in
 esac
 
 umask 077
+
+# Arm the expiry BEFORE the grant exists: if the timer cannot be armed, fail
+# closed and leave no privilege behind.
+if ! command -v systemd-run >/dev/null 2>&1; then
+  rm -f "$FRAG"
+  echo "error: systemd-run missing; refusing to install a grant without an expiry." >&2
+  exit 1
+fi
+
+UNIT="pave-expire-$(date +%s)-$$"
+cleanup_grant() {
+  systemctl stop "$UNIT.timer" "$UNIT.service" >/dev/null 2>&1 || true
+  rm -f "$FRAG"
+}
+on_fail() {
+  cleanup_grant
+  trap - ERR INT TERM
+  exit 1
+}
+trap on_fail ERR INT TERM
+
+rm -f "$FRAG"
+if ! systemd-run --on-active="${MIN}m" --unit="$UNIT" --collect /usr/bin/rm -f "$FRAG" >/dev/null; then
+  echo "error: could not arm the expiry timer; no grant installed." >&2
+  on_fail
+fi
+
 {
   echo "# opencode pave unlock — created $(date -Is), expires in ${MIN}m"
   echo "# operator-invoked; removed by systemd timer."
@@ -41,18 +68,12 @@ umask 077
 chown root:root "$FRAG"
 chmod 0440 "$FRAG"
 
-# Validate syntax and roll back on failure.
+# Validate syntax and roll back (including the timer) on failure.
 if ! /usr/sbin/visudo -c -f "$FRAG" >/dev/null 2>&1; then
-  rm -f "$FRAG"
   echo "error: generated sudoers failed validation; no grant installed." >&2
-  exit 1
+  on_fail
 fi
 
-if command -v systemd-run >/dev/null 2>&1; then
-  UNIT="pave-expire-$(date +%s)"
-  systemd-run --on-active="${MIN}m" --unit="$UNIT" /usr/bin/rm -f "$FRAG" >/dev/null
-  echo "pave unlocked: full unattended sudo for ${MIN} minutes (auto-expires via $UNIT)."
-else
-  echo "warning: systemd-run missing; grant will NOT auto-expire."
-fi
+trap - ERR INT TERM
+echo "pave unlocked: full unattended sudo for ${MIN} minutes (auto-expires via $UNIT)."
 echo "cancel early:  sudo $SELF lock"

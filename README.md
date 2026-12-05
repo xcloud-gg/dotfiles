@@ -92,10 +92,12 @@ or directly:
 chezmoi init --apply xcloud-gg/dotfiles
 ```
 
-Both run `chezmoi apply`. On a live session the first apply also pins the green
-seed; on a headless install run `xcloud-dots theme green` after login. Log out
-and back in (uwsm session) to pick up everything. `hyprland --verify-config` is
-a quick syntax check, and `tests/verify.sh` is a read-only repository check.
+Both run `chezmoi apply`. The `install.sh` dotfiles mode also pins the green
+seed when a live DMS session is detected; with a bare `chezmoi init --apply`,
+run `xcloud-dots theme green` after login (or use the quick commands above).
+Log out and back in (uwsm session) to pick up everything.
+`hyprland --verify-config` is a quick syntax check, and `tests/verify.sh` is a
+read-only repository check.
 
 `install.sh` also keeps the `operator` and `agent-host` modes used for xCloud
 machines; they are independent of the desktop dotfiles.

@@ -25,9 +25,10 @@ xcloud-dots theme status         # settings + current accent
 ```
 
 The settings live in `~/.config/dms/settings.json`. DMS watches that file and
-regenerates on save. `xcloud-dots theme ...` merges the green keys into it; on a
-fresh live install the same step runs automatically, and a headless install runs
-it after login.
+regenerates on save. `xcloud-dots theme ...` merges the green keys into it;
+`install.sh dotfiles` runs that step automatically when a live DMS session is
+detected, and a bare `chezmoi init --apply` or headless install runs it after
+login.
 
 ## Generated vs managed
 
