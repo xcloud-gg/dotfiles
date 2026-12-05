@@ -121,6 +121,16 @@ doctor() {
   command -v dms >/dev/null || { say "dms missing"; rc=1; }
   command -v hyprctl >/dev/null || { say "hyprctl missing"; rc=1; }
   command -v chezmoi >/dev/null || say "chezmoi missing (only needed for apply/update)"
+  local installed=/usr/local/sbin/pave-unlock
+  if [[ -e $installed ]]; then
+    if cmp -s "$installed" "$HOME/.config/opencode/skills/pave/pave-unlock"; then
+      say "pave helper installed and current"
+    else
+      say "WARN: installed pave-unlock differs; refresh it:"
+      say "  sudo install -o root -g root -m 0755 ~/.config/opencode/skills/pave/pave-unlock $installed"
+      rc=1
+    fi
+  fi
   if command -v dms >/dev/null; then
     dms doctor || rc=1
   fi

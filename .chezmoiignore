@@ -13,3 +13,6 @@ tests
 .config/gtk-4.0/dank-colors.css
 .config/qt6ct/colors/**
 .config/dgop/**
+
+# Local auth/state must never be applied even if it appears in the source tree.
+.config/opencode/service.json

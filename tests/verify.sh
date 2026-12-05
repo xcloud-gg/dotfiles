@@ -63,12 +63,13 @@ grep -q 'color_scheme_path' dot_config/qt6ct/qt6ct.conf.tmpl \
   && ok "Qt palette configured" || bad "qt6ct config missing"
 grep -q 'refusing $src: origin is' install.sh \
   && ok "installer checks source origin" || bad "installer trusts the source origin"
-grep -q 'has local changes; commit or stash them' install.sh \
+grep -q 'local or ignored changes' install.sh \
   && ok "installer rejects dirty source" || bad "installer accepts dirty source"
 grep -q 'cannot fast-forward $src to origin/$ref' install.sh \
   && ok "installer aborts on stale source" || bad "installer ignores fast-forward failure"
-grep -q 'refs/remotes/origin/$ref\^{commit}' install.sh \
-  && ok "installer compares fetched origin commit" || bad "installer compares local refs"
+grep -q 'rev-parse "$target^{commit}"' install.sh \
+  && grep -q 'is not published in \$REPO' install.sh \
+  && ok "installer resolves the published revision" || bad "installer trusts local refs"
 grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-unlock \
   && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
 grep -q 'NOTAFTER=$DEADLINE' dot_config/opencode/skills/pave/executable_pave.sh \
@@ -79,6 +80,23 @@ printf 'xcloud ALL=(ALL:ALL) NOTAFTER=%s NOPASSWD: ALL\n' "$(date -u -d '+5 minu
 rm -f "$frag"
 grep -q '^\.config/hypr/dms/\*\*' .chezmoiignore \
   && ok "ignore rules use target paths" || bad "ignore rules are not target paths"
+grep -q '^\.config/opencode/service\.json' .chezmoiignore \
+  && ok "service.json target is ignored" || bad "service.json target is not ignored"
+
+if command -v chezmoi >/dev/null 2>&1; then
+  isrc=$(mktemp -d) ihome="$isrc/home"
+  cp -a . "$isrc/src"
+  mkdir -p "$isrc/src/dot_config/hypr/dms" "$isrc/src/dot_config/opencode" "$ihome"
+  printf 'generated\n' > "$isrc/src/dot_config/hypr/dms/colors.lua"
+  printf '{}\n' > "$isrc/src/dot_config/opencode/service.json"
+  chezmoi --source "$isrc/src" --destination "$ihome" apply >/dev/null 2>&1
+  if [[ -e $ihome/.config/hypr/dms/colors.lua || -e $ihome/.config/opencode/service.json ]]; then
+    bad "ignored source file reached the destination"
+  else
+    ok "ignored source files stay undeployed"
+  fi
+  rm -rf "$isrc"
+fi
 
 # Installer source guard fixtures: clean at origin passes; ahead and dirty fail.
 fixture=$(mktemp -d)
@@ -89,7 +107,8 @@ git init -q "$fixture/seed"
 git -C "$fixture/seed" config user.email test@example.invalid
 git -C "$fixture/seed" config user.name test
 printf 'one\n' > "$fixture/seed/file"
-git -C "$fixture/seed" add file
+printf 'ignored.txt\n' > "$fixture/seed/.gitignore"
+git -C "$fixture/seed" add file .gitignore
 git -C "$fixture/seed" commit -qm one
 git -C "$fixture/seed" branch -M main
 git -C "$fixture/seed" remote add origin "$fixture/remote.git"
@@ -117,6 +136,24 @@ if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; R
   bad "installer accepts dirty source"
 else
   ok "installer rejects dirty source"
+fi
+
+git -C "$fixture/clean" reset -q --hard origin/main
+printf 'hidden\n' > "$fixture/clean/ignored.txt"
+if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; REPO="$fixture/remote.git" prepare_source "$fixture/clean" main) >/dev/null 2>&1; then
+  bad "installer accepts ignored source file"
+else
+  ok "installer rejects ignored source file"
+fi
+
+git -C "$fixture/clean" reset -q --hard origin/main
+rm -f "$fixture/clean/ignored.txt"
+git -C "$fixture/clean" checkout -q -b release
+git -C "$fixture/clean" commit -q --allow-empty -m unpublished-release
+if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; REPO="$fixture/remote.git" prepare_source "$fixture/clean" release) >/dev/null 2>&1; then
+  bad "installer accepts unpublished branch"
+else
+  ok "installer rejects unpublished branch"
 fi
 
 # 6. Nothing that must stay private is tracked.

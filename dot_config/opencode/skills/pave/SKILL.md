@@ -41,6 +41,16 @@ One-time setup (operator runs once, ever):
 sudo install -o root -g root -m 0755 ~/.config/opencode/skills/pave/pave-unlock /usr/local/sbin/pave-unlock
 ```
 
+After updating this skill, refresh the installed copy and check parity:
+
+```sh
+sudo install -o root -g root -m 0755 ~/.config/opencode/skills/pave/pave-unlock /usr/local/sbin/pave-unlock
+cmp ~/.config/opencode/skills/pave/pave-unlock /usr/local/sbin/pave-unlock   # must be silent
+```
+
+`xcloud-dots doctor` warns when the installed helper differs from the
+dotfiles version.
+
 ## Rules you must follow inside a window
 
 - Only take actions that serve the operator's stated goal. Do not use the window
