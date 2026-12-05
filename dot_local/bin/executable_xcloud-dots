@@ -109,12 +109,10 @@ edit_binds() {
 
 apply_dots() { need chezmoi; chezmoi apply; }
 
-update_dots() {
-  need git
-  need chezmoi
-  local src origin dirty want head expected
+prepare_update() {  # [SRC] — verify the source is clean and at published main
+  local src=${1:-} origin dirty want head expected
   expected=${XCLOUD_DOTFILES_REPO:-https://github.com/xcloud-gg/dotfiles.git}
-  src=$(chezmoi source-path) || die "chezmoi source not found"
+  [[ -n $src ]] || src=$(chezmoi source-path) || die "chezmoi source not found"
   origin=$(git -C "$src" remote get-url origin 2>/dev/null || true)
   [[ ${origin%.git} == "${expected%.git}" ]] \
     || die "unexpected source origin: ${origin:-none}"
@@ -125,16 +123,24 @@ update_dots() {
   if git -C "$src" ls-files -v | grep -qE '^[a-z]|^S '; then
     die "$src has assume-unchanged/skip-worktree entries; clear them first"
   fi
-  git -C "$src" fetch -q origin || die "cannot fetch origin"
-  want=$(git -C "$src" rev-parse "refs/remotes/origin/main^{commit}") \
-    || die "cannot resolve origin/main"
+  git -C "$src" fetch -q origin refs/heads/main || die "cannot fetch origin/main"
+  want=$(git -C "$src" rev-parse "FETCH_HEAD^{commit}") || die "cannot resolve origin/main"
   git -C "$src" checkout -q main || die "cannot check out main"
   git -C "$src" merge -q --ff-only "$want" \
     || die "cannot fast-forward; local commits exist (push or reset them)"
   head=$(git -C "$src" rev-parse HEAD) || die "cannot read HEAD"
   [[ $head == "$want" ]] || die "source is at $head, expected $want"
   git -C "$src" reset -q --hard "$want" || die "cannot reset source"
-  chezmoi apply
+  UPDATE_SRC=$src
+  UPDATE_COMMIT=$want
+}
+
+update_dots() {
+  need git
+  need chezmoi
+  prepare_update
+  say "deploying verified ${UPDATE_COMMIT:0:12} via install.sh"
+  exec bash "$UPDATE_SRC/install.sh" dotfiles
 }
 
 doctor() {
@@ -159,20 +165,22 @@ doctor() {
   return "$rc"
 }
 
-case ${1:-} in
-  apply) apply_dots ;;
-  update) update_dots ;;
-  theme)
-    case ${2:-status} in
-      status) theme_status ;;
-      green) theme_green ;;
-      wallpaper) theme_wallpaper ;;
-      \#*|[0-9a-fA-F]*) theme_hex "$2" ;;
-      *) die "unknown theme: $2 (green, wallpaper, #RRGGBB, status)" ;;
-    esac ;;
-  hotkeys) hotkeys ;;
-  edit) edit_binds ;;
-  doctor) doctor ;;
-  ""|-h|--help) usage ;;
-  *) die "unknown command: $1 (apply, update, theme, hotkeys, edit, doctor)" ;;
-esac
+if [[ ${XCLOUD_DOTS_NO_MAIN:-0} != 1 ]]; then
+  case ${1:-} in
+    apply) apply_dots ;;
+    update) update_dots ;;
+    theme)
+      case ${2:-status} in
+        status) theme_status ;;
+        green) theme_green ;;
+        wallpaper) theme_wallpaper ;;
+        \#*|[0-9a-fA-F]*) theme_hex "$2" ;;
+        *) die "unknown theme: $2 (green, wallpaper, #RRGGBB, status)" ;;
+      esac ;;
+    hotkeys) hotkeys ;;
+    edit) edit_binds ;;
+    doctor) doctor ;;
+    ""|-h|--help) usage ;;
+    *) die "unknown command: $1 (apply, update, theme, hotkeys, edit, doctor)" ;;
+  esac
+fi

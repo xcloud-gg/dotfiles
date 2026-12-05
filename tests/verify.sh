@@ -77,7 +77,9 @@ grep -q 'git clone -q "$REPO" "$deploy_dir"' install.sh \
   || bad "installer deploys from the local working tree"
 grep -q 'GIT_NO_REPLACE_OBJECTS=1' dot_local/bin/executable_xcloud-dots \
   && grep -q "has local changes; use 'xcloud-dots apply'" dot_local/bin/executable_xcloud-dots \
-  && ok "update refuses dirty source and ignores replacement refs" \
+  && grep -q 'fetch -q origin refs/heads/main' dot_local/bin/executable_xcloud-dots \
+  && grep -q 'exec bash "$UPDATE_SRC/install.sh" dotfiles' dot_local/bin/executable_xcloud-dots \
+  && ok "update refuses dirty source and deploys via install.sh" \
   || bad "update can apply unpublished changes"
 grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-unlock \
   && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
@@ -210,6 +212,31 @@ if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; R
 else
   bad "installer rejects a published tag shadowed locally"
 fi
+
+# xcloud-dots update verification: clean matches origin; dirty and ahead fail.
+git -C "$fixture/clean" checkout -q main
+git -C "$fixture/clean" reset -q --hard origin/main
+if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; XCLOUD_DOTFILES_REPO="$fixture/remote.git" prepare_update "$fixture/clean"; [[ $UPDATE_COMMIT == $(git -C "$fixture/seed" rev-parse main) ]]) >/dev/null 2>&1; then
+  ok "update accepts clean source at origin/main"
+else
+  bad "update rejects clean source at origin/main"
+fi
+
+printf 'dirty\n' >> "$fixture/clean/file"
+if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; XCLOUD_DOTFILES_REPO="$fixture/remote.git" prepare_update "$fixture/clean") >/dev/null 2>&1; then
+  bad "update accepts dirty source"
+else
+  ok "update rejects dirty source"
+fi
+
+git -C "$fixture/clean" reset -q --hard origin/main
+git -C "$fixture/clean" commit -q --allow-empty -m ahead
+if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; XCLOUD_DOTFILES_REPO="$fixture/remote.git" prepare_update "$fixture/clean") >/dev/null 2>&1; then
+  bad "update accepts source ahead of origin"
+else
+  ok "update rejects source ahead of origin"
+fi
+git -C "$fixture/clean" reset -q --hard origin/main
 
 # 6. Nothing that must stay private is tracked.
 if git ls-files 2>/dev/null | grep -qE 'dot_config/opencode/(service|cli)\.json$'; then
