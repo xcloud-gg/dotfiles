@@ -14,6 +14,9 @@ check_file() { [[ -f $1 ]] && ok "$1" || bad "missing $1"; }
 for f in \
   dot_bashrc dot_gitconfig dot_config/hypr/hyprland.lua \
   dot_config/hypr/xcloud/binds.lua \
+  dot_config/gtk-3.0/gtk.css dot_config/gtk-4.0/gtk.css \
+  dot_config/gtk-3.0/settings.ini \
+  dot_config/qt6ct/qt6ct.conf.tmpl \
   dot_config/opencode/create_private_cli.json \
   dot_local/bin/executable_xcloud-dots \
   run_once_after_configure-green-theme.sh \
@@ -22,7 +25,7 @@ for f in \
 done
 
 # 2. DMS-owned files must not be managed by chezmoi (it would revert them).
-if git ls-files 2>/dev/null | grep -qE '^dot_config/(hypr/dms|dms|gtk-3\.0|gtk-4\.0|qt6ct|dgop)/|^dot_config/kitty/(dank-tabs|dank-theme)\.conf$'; then
+if git ls-files 2>/dev/null | grep -qE '^dot_config/(hypr/dms/|dms/|kitty/dank-|gtk-[34]\.0/dank-colors\.css|qt6ct/colors/|dgop/)'; then
   bad "DMS-owned file is tracked"
 else
   ok "DMS-owned files are unmanaged"
@@ -50,6 +53,15 @@ grep -q 'SUPER + ALT + H' dot_config/hypr/xcloud/binds.lua \
   && ok "cheatsheet bind" || bad "cheatsheet bind missing"
 grep -q 'SUPER + ALT + K' dot_config/hypr/xcloud/binds.lua \
   && ok "edit-bind key included" || bad "edit-bind key missing"
+grep -q 'dank-colors.css' dot_config/gtk-3.0/gtk.css \
+  && grep -q 'dank-colors.css' dot_config/gtk-4.0/gtk.css \
+  && ok "GTK palette imported" || bad "GTK palette import missing"
+grep -q 'color_scheme_path' dot_config/qt6ct/qt6ct.conf.tmpl \
+  && ok "Qt palette configured" || bad "qt6ct config missing"
+grep -q '\[ "${PWD:-}" = "${HOME:-/nonexistent}" \]' run_once_after_configure-green-theme.sh \
+  && ok "theme hook is destination-aware" || bad "theme hook is not destination-aware"
+grep -q '^\.config/hypr/dms/\*\*' .chezmoiignore \
+  && ok "ignore rules use target paths" || bad "ignore rules are not target paths"
 
 # 6. Nothing that must stay private is tracked.
 if git ls-files 2>/dev/null | grep -qE 'dot_config/opencode/(service|cli)\.json$'; then

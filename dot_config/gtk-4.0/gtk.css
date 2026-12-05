@@ -1,0 +1,29 @@
+/* xcloud: load the DMS/Matugen palette that DMS writes next to this file and
+ * apply its surfaces to GTK4/libadwaita widgets. */
+@import url("dank-colors.css");
+
+window,
+.background {
+  background-color: @window_bg_color;
+  color: @window_fg_color;
+}
+
+headerbar,
+.titlebar {
+  background-color: @headerbar_bg_color;
+  color: @headerbar_fg_color;
+  box-shadow: none;
+}
+
+.view,
+listview,
+columnview,
+textview {
+  background-color: @view_bg_color;
+  color: @view_fg_color;
+}
+
+:selected {
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}

@@ -40,5 +40,11 @@ DMS-owned files are not managed by chezmoi, so `dms setup`, the keybind editor,
 wallpaper changes and Matugen regenerations are never reverted by an apply. Do
 not hand-edit generated colors; change the seed or the wallpaper instead.
 
+Applications pick the palette up through the managed wiring: GTK 3/4 read
+`gtk.css`, which imports `dank-colors.css` and applies its surfaces to
+`window`, `headerbar` and view widgets; Qt apps read `qt6ct.conf` because
+`uwsm/env` sets `QT_QPA_PLATFORMTHEME=qt6ct` and `QT_STYLE_OVERRIDE=Fusion`.
+Restart an already-running GTK/Qt app after changing the theme.
+
 `~/Pictures/Wallpapers` is the wallpaper source. OpenCode's TUI uses the
 built-in `matrix` theme (green) from `cli.json`; it does not read the DMS palette.

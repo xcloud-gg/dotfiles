@@ -5,11 +5,11 @@ bootstrap
 docs
 tests
 
-# DMS owns these; never add them back to the source state.
-dot_config/hypr/dms
-dot_config/dms
-dot_config/kitty/dank-*.conf
-dot_config/gtk-3.0
-dot_config/gtk-4.0
-dot_config/qt6ct
-dot_config/dgop
+# DMS owns these generated targets; never add them back to the source state.
+.config/hypr/dms/**
+.config/dms/**
+.config/kitty/dank-*.conf
+.config/gtk-3.0/dank-colors.css
+.config/gtk-4.0/dank-colors.css
+.config/qt6ct/colors/**
+.config/dgop/**

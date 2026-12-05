@@ -1,0 +1,32 @@
+/* xcloud: load the DMS/Matugen palette that DMS writes next to this file and
+ * apply its surfaces to GTK3 widgets. Adwaita ignores @define-color overrides
+ * of its own theme_* names, so set the widget backgrounds directly. */
+@import url("dank-colors.css");
+
+window,
+.background {
+  background-color: @window_bg_color;
+  color: @window_fg_color;
+}
+
+headerbar,
+.titlebar {
+  background-color: @headerbar_bg_color;
+  color: @headerbar_fg_color;
+  box-shadow: none;
+}
+
+.view,
+treeview,
+iconview,
+textview,
+list {
+  background-color: @view_bg_color;
+  color: @view_fg_color;
+}
+
+:selected,
+selection {
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}

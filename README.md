@@ -36,6 +36,8 @@ Managed with [chezmoi](https://chezmoi.io): `dot_` maps to a dotfile in
 | `dot_config/hypr/hyprland.lua` | main Hyprland config (hardware, borders, module loading) |
 | `dot_config/hypr/xcloud/binds.lua` | xcloud hotkeys, loaded before `dms.binds-user` |
 | `dot_config/kitty/kitty.conf` | kitty base config |
+| `dot_config/gtk-3.0/gtk.css`, `dot_config/gtk-4.0/gtk.css` | import DMS's generated palette |
+| `dot_config/qt6ct/qt6ct.conf.tmpl` | point Qt 6 at the generated Matugen scheme |
 | `dot_config/uwsm/env` | `~/.config/uwsm/env` — session environment |
 | `dot_config/systemd/user/hyprland-session.target` | session target for `graphical-session.target` |
 | `dot_config/opencode/` | `~/.config/opencode/` — agents, skills, commands, config |
@@ -49,9 +51,11 @@ DMS and Matugen own `~/.config/hypr/dms/*.lua`, `~/.config/dms/*`, and the
 generated palettes (`kitty/dank-*`, `gtk-*/dank-colors.css`,
 `qt6ct/colors/matugen.conf`, `dgop/colors.json`). They are deliberately not
 managed by chezmoi, so `dms setup`, the keybind editor and wallpaper changes are
-never reverted by an apply. Custom config lives in `hyprland.lua` (after the
-`dms.*` requires) and `hypr/xcloud/binds.lua`; personal keybinds stay in
-`dms/binds-user.lua`.
+never reverted by an apply. chezmoi ships only the toolkit wiring: `gtk.css`
+imports the generated GTK palette, and `qt6ct.conf` selects it under
+`QT_QPA_PLATFORMTHEME=qt6ct` (Fusion). Custom config lives in `hyprland.lua`
+(after the `dms.*` requires) and `hypr/xcloud/binds.lua`; personal keybinds stay
+in `dms/binds-user.lua`.
 
 `dot_gitconfig` contains only the `gh` credential helper. Applying it replaces
 `~/.gitconfig`, so set `user.name`, `user.email`, and any signing configuration
