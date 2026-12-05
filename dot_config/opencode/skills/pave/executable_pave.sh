@@ -115,23 +115,32 @@ mkdir -p /tmp/opencode
 } > "$FRAG"
 
 HASH=$(sha256sum "$FRAG" | cut -d' ' -f1)
-STAGE="/var/lib/pave/$TAG.sudoers"
+SKILL_DIR=$(cd "$(dirname "$0")" && pwd)
+ACTIVATOR="$SKILL_DIR/pave-activate"
+# In a source checkout the chezmoi attribute prefix is still present.
+[[ -x $ACTIVATOR ]] || ACTIVATOR="$SKILL_DIR/executable_pave-activate"
+if [[ ! -x $ACTIVATOR ]]; then
+  echo "error: missing activator: $ACTIVATOR" >&2; exit 2
+fi
+AHASH=$(sha256sum "$ACTIVATOR" | cut -d' ' -f1)
+AID="$TAG-$(date -u +%Y%m%d%H%M%S)-$$-$RANDOM"
+STAGE="/var/lib/pave/$AID.sudoers"
+ASTAGE="/var/lib/pave/$AID.activate"
 LIVE="/etc/sudoers.d/pave-$TAG"
-TMP="/etc/sudoers.d/.pave-$TAG.tmp"
+TMP="/etc/sudoers.d/.pave-$AID.tmp"
 
 # ---- print instructions -------------------------------------------------
-echo "== Candidate ($FRAG), sha256 $HASH =="
+echo "== Candidate ($FRAG), sha256 $HASH; activator sha256 $AHASH =="
 cat "$FRAG"
 echo
-echo "== Stage, review, then atomically activate (root-owned bytes only) =="
+echo "== Stage, review, then activate with one enforced command =="
 echo "sudo install -d -o root -g root -m 0700 /var/lib/pave"
+echo "sudo install -o root -g root -m 0700 $ACTIVATOR $ASTAGE"
 echo "sudo install -o root -g root -m 0600 $FRAG $STAGE"
-echo "sudo sha256sum $STAGE   # must be $HASH"
-echo "sudo cat $STAGE         # review these exact root-owned bytes"
-echo "sudo visudo -c -f $STAGE"
-echo "sudo install -o root -g root -m 0440 $STAGE $TMP"
-echo "sudo visudo -c -f $TMP"
-echo "sudo mv $TMP $LIVE"
+echo "sudo sha256sum $ASTAGE   # must be $AHASH"
+echo "sudo sha256sum $STAGE    # must be $HASH"
+echo "sudo cat $STAGE          # review these exact root-owned bytes"
+echo "sudo $ASTAGE $STAGE $HASH $LIVE $TMP"
 echo
 if [[ "$DURATION" == always ]]; then
   echo "== This grant is PERMANENT. Remove with: sudo rm -f $LIVE =="
@@ -140,7 +149,7 @@ else
   echo "sudo systemd-run --on-active=${MINUTES}m --unit=pave-expire-$TAG /usr/bin/rm -f $LIVE"
   echo "sudo rm -f $LIVE   # or remove it manually at any time"
 fi
-echo "sudo rm -f $STAGE   # staging copy; keep it for audit if you prefer"
+echo "sudo rm -f $STAGE $ASTAGE   # staging copies; keep them for audit if you prefer"
 echo
 echo "== Run the target afterwards (no password) =="
 echo "sudo $CMD"

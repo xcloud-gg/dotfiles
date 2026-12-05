@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# pave-activate — activate only the exact, reviewed scoped-grant bytes.
+#
+#   sudo /var/lib/pave/<id>.activate <staged-file> <sha256> <live-path> <tmp-path>
+#
+# The caller (pave.sh) stages this script and the sudoers fragment under
+# /var/lib/pave with unique names, then prints the digests to compare. This
+# script refuses to activate if the staged digest changed or visudo rejects
+# the staged bytes; it writes a root-owned temp file and atomically renames it.
+set -euo pipefail
+
+stage=${1:-} expected=${2:-} live=${3:-} tmp=${4:-}
+if [[ -z $stage || -z $expected || -z $live || -z $tmp ]]; then
+  echo "usage: pave-activate <staged-file> <sha256> <live-path> <tmp-path>" >&2
+  exit 2
+fi
+
+INSTALL=${PAVE_INSTALL_BIN:-/usr/bin/install}
+VISUDO=${PAVE_VISUDO:-/usr/sbin/visudo}
+MV=${PAVE_MV_BIN:-/usr/bin/mv}
+SHA=${PAVE_SHA256:-/usr/bin/sha256sum}
+
+actual=$("$SHA" -- "$stage" | cut -d' ' -f1)
+if [[ $actual != "$expected" ]]; then
+  echo "error: staged digest changed; nothing activated." >&2
+  exit 1
+fi
+
+if ! "$VISUDO" -c -f "$stage" >/dev/null; then
+  echo "error: staged sudoers file failed validation; nothing activated." >&2
+  exit 1
+fi
+
+"$INSTALL" -o root -g root -m 0440 "$stage" "$tmp"
+if ! "$VISUDO" -c -f "$tmp" >/dev/null; then
+  rm -f "$tmp"
+  echo "error: temp sudoers file failed validation; nothing activated." >&2
+  exit 1
+fi
+
+"$MV" -f "$tmp" "$live"
+echo "activated $live"

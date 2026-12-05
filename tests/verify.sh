@@ -187,13 +187,73 @@ rm -f /tmp/opencode/pave-reviewtest.sudoers
 bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration once --tag reviewtest >/tmp/opencode/pave-review.out 2>&1
 rhash=$(sha256sum /tmp/opencode/pave-reviewtest.sudoers | cut -d' ' -f1)
 if grep -q "sha256 $rhash" /tmp/opencode/pave-review.out \
-  && grep -q '/var/lib/pave/reviewtest.sudoers' /tmp/opencode/pave-review.out \
-  && grep -q 'sudo mv /etc/sudoers.d/.pave-reviewtest.tmp /etc/sudoers.d/pave-reviewtest' /tmp/opencode/pave-review.out \
+  && grep -qE '/var/lib/pave/reviewtest-[0-9]{14}-[0-9]+-[0-9]+\.sudoers' /tmp/opencode/pave-review.out \
+  && grep -qE '/var/lib/pave/reviewtest-[0-9]{14}-[0-9]+-[0-9]+\.activate' /tmp/opencode/pave-review.out \
+  && grep -qE "\.activate /var/lib/pave/reviewtest-[0-9-]+\.sudoers $rhash /etc/sudoers\.d/pave-reviewtest " /tmp/opencode/pave-review.out \
   && ! grep -q 'm 0440 /tmp/opencode/pave-reviewtest.sudoers /etc/sudoers.d/pave-reviewtest' /tmp/opencode/pave-review.out; then
-  ok "pave.sh stages reviewed bytes and activates atomically"
+  ok "pave.sh stages unique reviewed bytes for one-command activation"
 else
   bad "pave.sh can install changed bytes"
 fi
+
+# Activation outcome: exact bytes, digest enforcement, validation, overlap.
+act=dot_config/opencode/skills/pave/executable_pave-activate
+actdir=$(mktemp -d)
+fakeinstall="$actdir/install"
+cat > "$fakeinstall" <<'EOF'
+#!/usr/bin/env bash
+args=("$@")
+cp -f "${args[-2]}" "${args[-1]}"
+chmod 0440 "${args[-1]}"
+EOF
+chmod +x "$fakeinstall"
+stage="$actdir/stage" live="$actdir/live" tmp="$actdir/tmp"
+run_act() {  # HASH
+  env PAVE_INSTALL_BIN="$fakeinstall" PAVE_VISUDO=/usr/sbin/visudo \
+    PAVE_MV_BIN=/usr/bin/mv PAVE_SHA256=/usr/bin/sha256sum \
+    "$act" "$stage" "$1" "$live" "$tmp"
+}
+rule='xcloud ALL=(root) NOTAFTER=20301231235900Z NOPASSWD: /usr/bin/id'
+printf '%s\n' "$rule" > "$stage"
+hash=$(sha256sum "$stage" | cut -d' ' -f1)
+printf 'old\n' > "$live"
+if run_act "$hash" >/dev/null 2>&1 && [[ $(cat "$live") == "$(cat "$stage")" ]]; then
+  ok "pave-activate installs the reviewed bytes"
+else
+  bad "pave-activate did not install the reviewed bytes"
+fi
+live_before=$(cat "$live")
+printf '%s\n# changed\n' "$rule" >> "$stage"
+if run_act "$hash" >/dev/null 2>&1; then
+  bad "pave-activate ignores a digest mismatch"
+else
+  [[ $(cat "$live") == "$live_before" ]] \
+    && ok "pave-activate rejects changed bytes and leaves policy alone" \
+    || bad "pave-activate changed policy on digest mismatch"
+fi
+printf 'not a sudoers line\n' > "$stage"
+badhash=$(sha256sum "$stage" | cut -d' ' -f1)
+if run_act "$badhash" >/dev/null 2>&1; then
+  bad "pave-activate ignores invalid sudoers"
+else
+  [[ $(cat "$live") == "$live_before" ]] \
+    && ok "pave-activate rejects invalid policy and leaves policy alone" \
+    || bad "pave-activate changed policy on invalid input"
+fi
+# Two approvals with the same tag must not share staged bytes.
+printf '%s\n# first\n' "$rule" > "$stage"
+h1=$(sha256sum "$stage" | cut -d' ' -f1)
+run_act "$h1" >/dev/null 2>&1
+first=$(cat "$live")
+printf '%s\n# second\n' "$rule" > "$stage"
+h2=$(sha256sum "$stage" | cut -d' ' -f1)
+run_act "$h2" >/dev/null 2>&1
+if [[ $(cat "$live") == "$(cat "$stage")" && $first != "$(cat "$live")" ]]; then
+  ok "pave-activate handles same-tag approvals independently"
+else
+  bad "pave-activate mixed same-tag approvals"
+fi
+rm -rf "$actdir"
 frag=$(mktemp)
 printf 'xcloud ALL=(ALL:ALL) NOTAFTER=%s NOPASSWD: ALL\n' "$(date -u -d '+5 minutes' +%Y%m%d%H%M%SZ)" > "$frag"
 /usr/sbin/visudo -c -f "$frag" >/dev/null 2>&1 && ok "sudoers NOTAFTER syntax" || bad "sudoers NOTAFTER syntax"
