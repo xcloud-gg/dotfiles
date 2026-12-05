@@ -20,8 +20,9 @@ set -euo pipefail
 USER=$(id -un)
 SCOPE=""
 TARGET=""
-DURATION="always"
+DURATION=""
 MINUTES=0
+MINUTES_SET=0
 TAG=""
 DATE=$(date '+%Y-%m-%d %H:%M %Z')
 
@@ -31,7 +32,7 @@ while [[ $# -gt 0 ]]; do
     --scope) SCOPE="$2"; shift 2 ;;
     --target) TARGET="$2"; shift 2 ;;
     --duration) DURATION="$2"; shift 2 ;;
-    --minutes) MINUTES="$2"; shift 2 ;;
+    --minutes) MINUTES="$2"; MINUTES_SET=1; shift 2 ;;
     --tag) TAG="$2"; shift 2 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
@@ -42,7 +43,13 @@ if [[ -z "$USER" || -z "$SCOPE" || -z "$TARGET" ]]; then
   echo "error: --user, --scope, --target are required" >&2; exit 2
 fi
 case "$SCOPE" in folder|file) ;; *) echo "error: --scope must be folder|file" >&2; exit 2 ;; esac
-case "$DURATION" in once|always|time) ;; *) echo "error: --duration must be once|always|time" >&2; exit 2 ;; esac
+case "$DURATION" in once|always|time) ;; *) echo "error: --duration must be once|always|time (always must be explicit)" >&2; exit 2 ;; esac
+if [[ $MINUTES_SET -eq 1 ]]; then
+  case "$DURATION" in
+    always) echo "error: --minutes requires --duration time; use --duration always for a permanent grant" >&2; exit 2 ;;
+    once) echo "error: --duration once is fixed at 10 minutes; omit --minutes" >&2; exit 2 ;;
+  esac
+fi
 if [[ "$TARGET" != /* ]]; then echo "error: --target must be absolute" >&2; exit 2; fi
 if [[ "$TARGET" == *" "* ]]; then echo "error: --target must not contain spaces (sudoers cannot quote paths)" >&2; exit 2; fi
 if [[ "$DURATION" == time && "$MINUTES" -le 0 ]]; then echo "error: --duration time needs --minutes N > 0" >&2; exit 2; fi

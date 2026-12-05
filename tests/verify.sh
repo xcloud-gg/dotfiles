@@ -81,6 +81,26 @@ grep -q 'GIT_NO_REPLACE_OBJECTS=1' dot_local/bin/executable_xcloud-dots \
   && grep -q 'deploy_verified "$UPDATE_REPO" "$UPDATE_COMMIT"' dot_local/bin/executable_xcloud-dots \
   && ok "update refuses dirty source and deploys a fresh clone" \
   || bad "update can apply unpublished changes"
+grep -q 'pin_theme "$deploy_dir"' install.sh \
+  && ! grep -q '\$HOME/.local/bin/xcloud-dots" theme green' install.sh \
+  && ok "installer themes from the verified checkout" \
+  || bad "installer themes from the installed helper"
+if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --minutes 5 >/dev/null 2>&1; then
+  bad "pave.sh accepts --minutes without a duration"
+else
+  ok "pave.sh rejects --minutes without a duration"
+fi
+if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration always --minutes 5 >/dev/null 2>&1; then
+  bad "pave.sh accepts --minutes with a permanent grant"
+else
+  ok "pave.sh rejects --minutes with --duration always"
+fi
+if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration time --minutes 5 --tag timedtest >/dev/null 2>&1 \
+  && grep -q 'NOTAFTER=' /tmp/opencode/pave-timedtest.sudoers; then
+  ok "pave.sh emits a timed rule with NOTAFTER"
+else
+  bad "pave.sh timed rule lacks NOTAFTER"
+fi
 grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-unlock \
   && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
 grep -q 'NOTAFTER=$DEADLINE' dot_config/opencode/skills/pave/executable_pave.sh \
@@ -266,6 +286,31 @@ if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; export MARKE
   bad "update deploys after upstream moved"
 else
   ok "update aborts when upstream moved"
+fi
+
+# Installer theme step must run the helper from the verified checkout.
+printf '#!/bin/sh\nexit 0\n' > "$fakebin/dms"
+chmod +x "$fakebin/dms"
+helperdir="$fixture/deploy"
+mkdir -p "$helperdir/dot_local/bin"
+cat > "$helperdir/dot_local/bin/executable_xcloud-dots" <<'EOF'
+#!/bin/sh
+printf 'called\n' > "$MARKER"
+EOF
+chmod +x "$helperdir/dot_local/bin/executable_xcloud-dots"
+theme_marker="$fixture/theme-called"
+if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; warn() { :; }; say() { :; }; export HYPRLAND_INSTANCE_SIGNATURE=test MARKER="$theme_marker"; PATH="$fakebin:$PATH" pin_theme "$helperdir") >/dev/null 2>&1 \
+  && [[ -f $theme_marker ]]; then
+  ok "installer runs the verified checkout's theme helper"
+else
+  bad "installer did not run the verified theme helper"
+fi
+rm -f "$helperdir/dot_local/bin/executable_xcloud-dots" "$theme_marker"
+if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; warn() { :; }; say() { :; }; export HYPRLAND_INSTANCE_SIGNATURE=test MARKER="$theme_marker"; PATH="$fakebin:$PATH" pin_theme "$helperdir") >/dev/null 2>&1 \
+  && [[ ! -e $theme_marker ]]; then
+  ok "installer skips theming when the verified revision has no helper"
+else
+  bad "installer fell back to an installed helper"
 fi
 
 # 6. Nothing that must stay private is tracked.

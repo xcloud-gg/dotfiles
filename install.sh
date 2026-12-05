@@ -86,6 +86,17 @@ prepare_source() {  # SRC REF — verify/update a checkout of this repository
   fi
 }
 
+pin_theme() {  # DIR — run the theme step from the verified checkout only
+  local helper=$1/dot_local/bin/executable_xcloud-dots
+  [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || return 0
+  command -v dms >/dev/null 2>&1 || return 0
+  if [[ ! -x $helper ]]; then
+    warn "verified revision has no xcloud-dots helper; skipping theme step"
+    return 0
+  fi
+  "$helper" theme green
+}
+
 dotfiles_mode() {  # chezmoi + this repository for the current user
   local ref=$1 src
   [[ $EUID -ne 0 ]] || die "run the dotfiles mode as the desktop user, not root"
@@ -122,11 +133,8 @@ dotfiles_mode() {  # chezmoi + this repository for the current user
     rm -rf "$deploy_dir"
     die "chezmoi apply failed"
   fi
+  pin_theme "$deploy_dir" || say "theme step failed; run xcloud-dots theme green"
   rm -rf "$deploy_dir"
-  if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v dms &>/dev/null && [[ -x $HOME/.local/bin/xcloud-dots ]]; then
-    say "pinning the green theme"
-    "$HOME/.local/bin/xcloud-dots" theme green || say "theme step failed; run xcloud-dots theme green"
-  fi
   echo "done — log out and back in to pick up the Hyprland/DMS configuration."
   echo "theme: xcloud-dots theme green (or 'wallpaper'); hotkeys: Super+Alt+H"
 }
