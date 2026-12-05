@@ -36,6 +36,34 @@ fetch_repo() {  # DIR REF — clone this repository at REF (branch, tag or commi
   git clone -q "$REPO" "$dir" && git -C "$dir" checkout -q --detach "$ref"
 }
 
+prepare_source() {  # SRC REF — verify/update a checkout of this repository
+  local src=$1 ref=$2 origin head want
+  if [[ -d $src/.git ]]; then
+    say "updating $src"
+    origin=$(git -C "$src" remote get-url origin 2>/dev/null || true)
+    [[ ${origin%.git} == "${REPO%.git}" ]] \
+      || die "refusing $src: origin is '${origin:-none}', expected $REPO"
+    [[ -z $(git -C "$src" status --porcelain) ]] \
+      || die "$src has local changes; commit or stash them, or use a clean clone"
+    git -C "$src" fetch -q origin || die "cannot fetch origin in $src"
+    git -C "$src" checkout -q "$ref" || die "cannot check out $ref in $src"
+    if git -C "$src" rev-parse --verify --quiet "refs/remotes/origin/$ref" >/dev/null; then
+      git -C "$src" merge -q --ff-only "origin/$ref" || die "cannot fast-forward $src to origin/$ref"
+      want=$(git -C "$src" rev-parse "refs/remotes/origin/$ref^{commit}") || die "cannot resolve origin/$ref in $src"
+    else
+      want=$(git -C "$src" rev-parse "$ref^{commit}" 2>/dev/null) || die "unknown ref $ref in $src"
+    fi
+    head=$(git -C "$src" rev-parse HEAD 2>/dev/null) || die "cannot read HEAD in $src"
+    [[ $head == "$want" ]] || die "$src is at $head, expected $want for $ref"
+  else
+    say "cloning xcloud-gg/dotfiles@$ref into $src"
+    fetch_repo "$src" "$ref" || die "cannot fetch $REPO@$ref"
+    head=$(git -C "$src" rev-parse HEAD 2>/dev/null) || die "cannot read HEAD in $src"
+    want=$(git -C "$src" rev-parse "$ref^{commit}" 2>/dev/null) || die "unknown ref $ref in $src"
+    [[ $head == "$want" ]] || die "$src is at $head, expected $want for $ref"
+  fi
+}
+
 dotfiles_mode() {  # chezmoi + this repository for the current user
   local ref=$1 src
   [[ $EUID -ne 0 ]] || die "run the dotfiles mode as the desktop user, not root"
@@ -54,24 +82,7 @@ dotfiles_mode() {  # chezmoi + this repository for the current user
     fi
   fi
   src=$(chezmoi source-path 2>/dev/null || echo "$HOME/.local/share/chezmoi")
-  if [[ -d $src/.git ]]; then
-    say "updating $src"
-    local origin head want
-    origin=$(git -C "$src" remote get-url origin 2>/dev/null || true)
-    [[ ${origin%.git} == "${REPO%.git}" ]] \
-      || die "refusing $src: origin is '${origin:-none}', expected $REPO"
-    git -C "$src" fetch -q origin || die "cannot fetch origin in $src"
-    git -C "$src" checkout -q "$ref" || die "cannot check out $ref in $src"
-    if git -C "$src" rev-parse --verify --quiet "refs/remotes/origin/$ref" >/dev/null; then
-      git -C "$src" merge -q --ff-only "origin/$ref" || die "cannot fast-forward $src to origin/$ref"
-    fi
-    head=$(git -C "$src" rev-parse HEAD 2>/dev/null) || die "cannot read HEAD in $src"
-    want=$(git -C "$src" rev-parse "$ref^{commit}" 2>/dev/null) || die "unknown ref $ref in $src"
-    [[ $head == "$want" ]] || die "$src is at $head, expected $want for $ref"
-  else
-    say "cloning xcloud-gg/dotfiles@$ref into $src"
-    fetch_repo "$src" "$ref" || die "cannot fetch $REPO@$ref"
-  fi
+  prepare_source "$src" "$ref"
   say "chezmoi apply"
   chezmoi init --apply
   if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v dms &>/dev/null && [[ -x $HOME/.local/bin/xcloud-dots ]]; then
@@ -115,4 +126,6 @@ main() {
   esac
 }
 
-main "$@"
+if [[ ${XCLOUD_DOTFILES_NO_MAIN:-0} != 1 ]]; then
+  main "$@"
+fi

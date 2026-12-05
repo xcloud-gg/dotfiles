@@ -30,9 +30,10 @@ Two ways to get that access, depending on the goal:
    ```
 4. Inside the window, run whatever the goal needs with `sudo -n <cmd>` — no
    password, no per-command approval.
-5. When done (or when time runs out), the grant is gone. Ask the operator to run
-   `sudo pave-unlock lock` early if you finish sooner, or just let the timer
-   expire.
+5. When done (or when time runs out), the grant is gone. The sudoers rule
+   carries an absolute `NOTAFTER` deadline, so a reboot cannot extend it. Ask
+   the operator to run `sudo pave-unlock lock` early if you finish sooner; the
+   systemd timer only removes the file afterwards.
 
 One-time setup (operator runs once, ever):
 

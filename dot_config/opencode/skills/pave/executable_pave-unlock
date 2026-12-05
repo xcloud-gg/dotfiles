@@ -34,13 +34,10 @@ esac
 
 umask 077
 
-# Arm the expiry BEFORE the grant exists: if the timer cannot be armed, fail
-# closed and leave no privilege behind.
-if ! command -v systemd-run >/dev/null 2>&1; then
-  rm -f "$FRAG"
-  echo "error: systemd-run missing; refusing to install a grant without an expiry." >&2
-  exit 1
-fi
+# The sudoers rule itself carries an absolute deadline, so a reboot or a lost
+# timer cannot extend the grant. The timer is only for file cleanup.
+DEADLINE=$(date -u -d "+${MIN} minutes" +%Y%m%d%H%M%SZ) \
+  || { echo "error: cannot compute the deadline; no grant installed." >&2; exit 1; }
 
 UNIT="pave-expire-$(date +%s)-$$"
 cleanup_grant() {
@@ -55,15 +52,18 @@ on_fail() {
 trap on_fail ERR INT TERM
 
 rm -f "$FRAG"
-if ! systemd-run --on-active="${MIN}m" --unit="$UNIT" --collect /usr/bin/rm -f "$FRAG" >/dev/null; then
-  echo "error: could not arm the expiry timer; no grant installed." >&2
-  on_fail
+
+if command -v systemd-run >/dev/null 2>&1; then
+  systemd-run --on-active="${MIN}m" --unit="$UNIT" --collect /usr/bin/rm -f "$FRAG" >/dev/null \
+    || echo "warning: cleanup timer could not be armed; the rule still expires at $DEADLINE UTC." >&2
+else
+  echo "warning: systemd-run missing; the rule still expires at $DEADLINE UTC; remove $FRAG manually for cleanliness." >&2
 fi
 
 {
   echo "# opencode pave unlock — created $(date -Is), expires in ${MIN}m"
-  echo "# operator-invoked; removed by systemd timer."
-  echo "${AGENT} ALL=(ALL:ALL) NOPASSWD: ALL"
+  echo "# sudo-enforced deadline NOTAFTER=$DEADLINE; the timer only removes this file."
+  echo "${AGENT} ALL=(ALL:ALL) NOTAFTER=${DEADLINE} NOPASSWD: ALL"
 } > "$FRAG"
 chown root:root "$FRAG"
 chmod 0440 "$FRAG"
@@ -75,5 +75,5 @@ if ! /usr/sbin/visudo -c -f "$FRAG" >/dev/null 2>&1; then
 fi
 
 trap - ERR INT TERM
-echo "pave unlocked: full unattended sudo for ${MIN} minutes (auto-expires via $UNIT)."
+echo "pave unlocked: full unattended sudo for ${MIN} minutes, phase out at ${DEADLINE} UTC (sudo-enforced)."
 echo "cancel early:  sudo $SELF lock"

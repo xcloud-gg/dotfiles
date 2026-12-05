@@ -63,16 +63,61 @@ grep -q 'color_scheme_path' dot_config/qt6ct/qt6ct.conf.tmpl \
   && ok "Qt palette configured" || bad "qt6ct config missing"
 grep -q 'refusing $src: origin is' install.sh \
   && ok "installer checks source origin" || bad "installer trusts the source origin"
+grep -q 'has local changes; commit or stash them' install.sh \
+  && ok "installer rejects dirty source" || bad "installer accepts dirty source"
 grep -q 'cannot fast-forward $src to origin/$ref' install.sh \
   && ok "installer aborts on stale source" || bad "installer ignores fast-forward failure"
-grep -q 'expected $want for $ref' install.sh \
-  && ok "installer verifies checked-out revision" || bad "installer does not verify revision"
-run_line=$(grep -n 'systemd-run --on-active' dot_config/opencode/skills/pave/executable_pave-unlock | cut -d: -f1)
-write_line=$(grep -n '> "\$FRAG"' dot_config/opencode/skills/pave/executable_pave-unlock | cut -d: -f1)
-[[ -n $run_line && -n $write_line && $run_line -lt $write_line ]] \
-  && ok "pave arms expiry before the grant" || bad "pave writes the grant before arming expiry"
+grep -q 'refs/remotes/origin/$ref\^{commit}' install.sh \
+  && ok "installer compares fetched origin commit" || bad "installer compares local refs"
+grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-unlock \
+  && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
+grep -q 'NOTAFTER=$DEADLINE' dot_config/opencode/skills/pave/executable_pave.sh \
+  && ok "pave.sh emits NOTAFTER for timed grants" || bad "pave.sh lacks NOTAFTER"
+frag=$(mktemp)
+printf 'xcloud ALL=(ALL:ALL) NOTAFTER=%s NOPASSWD: ALL\n' "$(date -u -d '+5 minutes' +%Y%m%d%H%M%SZ)" > "$frag"
+/usr/sbin/visudo -c -f "$frag" >/dev/null 2>&1 && ok "sudoers NOTAFTER syntax" || bad "sudoers NOTAFTER syntax"
+rm -f "$frag"
 grep -q '^\.config/hypr/dms/\*\*' .chezmoiignore \
   && ok "ignore rules use target paths" || bad "ignore rules are not target paths"
+
+# Installer source guard fixtures: clean at origin passes; ahead and dirty fail.
+fixture=$(mktemp -d)
+trap 'rm -rf "$fixture"' EXIT
+git init -q --bare "$fixture/remote.git"
+git -C "$fixture/remote.git" symbolic-ref HEAD refs/heads/main
+git init -q "$fixture/seed"
+git -C "$fixture/seed" config user.email test@example.invalid
+git -C "$fixture/seed" config user.name test
+printf 'one\n' > "$fixture/seed/file"
+git -C "$fixture/seed" add file
+git -C "$fixture/seed" commit -qm one
+git -C "$fixture/seed" branch -M main
+git -C "$fixture/seed" remote add origin "$fixture/remote.git"
+git -C "$fixture/seed" push -qu origin main
+git clone -q "$fixture/remote.git" "$fixture/clean"
+git -C "$fixture/clean" config user.email test@example.invalid
+git -C "$fixture/clean" config user.name test
+
+if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; REPO="$fixture/remote.git" prepare_source "$fixture/clean" main) >/dev/null 2>&1; then
+  ok "installer accepts clean source at origin"
+else
+  bad "installer rejects clean source at origin"
+fi
+
+git -C "$fixture/clean" commit -q --allow-empty -m ahead
+if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; REPO="$fixture/remote.git" prepare_source "$fixture/clean" main) >/dev/null 2>&1; then
+  bad "installer accepts source ahead of origin"
+else
+  ok "installer rejects source ahead of origin"
+fi
+
+git -C "$fixture/clean" reset -q --hard origin/main
+printf 'dirty\n' >> "$fixture/clean/file"
+if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; REPO="$fixture/remote.git" prepare_source "$fixture/clean" main) >/dev/null 2>&1; then
+  bad "installer accepts dirty source"
+else
+  ok "installer rejects dirty source"
+fi
 
 # 6. Nothing that must stay private is tracked.
 if git ls-files 2>/dev/null | grep -qE 'dot_config/opencode/(service|cli)\.json$'; then
