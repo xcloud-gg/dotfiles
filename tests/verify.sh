@@ -183,6 +183,17 @@ grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-u
   && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
 grep -q 'NOTAFTER=$DEADLINE' dot_config/opencode/skills/pave/executable_pave.sh \
   && ok "pave.sh emits NOTAFTER for timed grants" || bad "pave.sh lacks NOTAFTER"
+rm -f /tmp/opencode/pave-reviewtest.sudoers
+bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration once --tag reviewtest >/tmp/opencode/pave-review.out 2>&1
+rhash=$(sha256sum /tmp/opencode/pave-reviewtest.sudoers | cut -d' ' -f1)
+if grep -q "sha256 $rhash" /tmp/opencode/pave-review.out \
+  && grep -q '/var/lib/pave/reviewtest.sudoers' /tmp/opencode/pave-review.out \
+  && grep -q 'sudo mv /etc/sudoers.d/.pave-reviewtest.tmp /etc/sudoers.d/pave-reviewtest' /tmp/opencode/pave-review.out \
+  && ! grep -q 'm 0440 /tmp/opencode/pave-reviewtest.sudoers /etc/sudoers.d/pave-reviewtest' /tmp/opencode/pave-review.out; then
+  ok "pave.sh stages reviewed bytes and activates atomically"
+else
+  bad "pave.sh can install changed bytes"
+fi
 frag=$(mktemp)
 printf 'xcloud ALL=(ALL:ALL) NOTAFTER=%s NOPASSWD: ALL\n' "$(date -u -d '+5 minutes' +%Y%m%d%H%M%SZ)" > "$frag"
 /usr/sbin/visudo -c -f "$frag" >/dev/null 2>&1 && ok "sudoers NOTAFTER syntax" || bad "sudoers NOTAFTER syntax"

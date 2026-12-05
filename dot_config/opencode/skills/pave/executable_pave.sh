@@ -114,22 +114,33 @@ mkdir -p /tmp/opencode
   fi
 } > "$FRAG"
 
+HASH=$(sha256sum "$FRAG" | cut -d' ' -f1)
+STAGE="/var/lib/pave/$TAG.sudoers"
+LIVE="/etc/sudoers.d/pave-$TAG"
+TMP="/etc/sudoers.d/.pave-$TAG.tmp"
+
 # ---- print instructions -------------------------------------------------
-echo "== Fragment ($FRAG) =="
+echo "== Candidate ($FRAG), sha256 $HASH =="
 cat "$FRAG"
 echo
+echo "== Stage, review, then atomically activate (root-owned bytes only) =="
+echo "sudo install -d -o root -g root -m 0700 /var/lib/pave"
+echo "sudo install -o root -g root -m 0600 $FRAG $STAGE"
+echo "sudo sha256sum $STAGE   # must be $HASH"
+echo "sudo cat $STAGE         # review these exact root-owned bytes"
+echo "sudo visudo -c -f $STAGE"
+echo "sudo install -o root -g root -m 0440 $STAGE $TMP"
+echo "sudo visudo -c -f $TMP"
+echo "sudo mv $TMP $LIVE"
+echo
 if [[ "$DURATION" == always ]]; then
-  echo "== Grant is PERMANENT. Review/remove whenever =="
-  echo "sudo install -o root -g root -m 0440 $FRAG /etc/sudoers.d/pave-$TAG"
-  echo "sudo visudo -c   # must print \"/etc/sudoers: parsed OK\" (checks all files too)"
-  echo "sudo rm -f /etc/sudoers.d/pave-$TAG   # to remove the grant"
+  echo "== This grant is PERMANENT. Remove with: sudo rm -f $LIVE =="
 else
-  echo "== Install (sudo enforces NOTAFTER=$DEADLINE UTC) =="
-  echo "sudo install -o root -g root -m 0440 $FRAG /etc/sudoers.d/pave-$TAG"
-  echo "sudo visudo -c   # must print \"/etc/sudoers: parsed OK\" (checks all files too)"
-  echo "sudo systemd-run --on-active=${MINUTES}m --unit=pave-expire-$TAG /usr/bin/rm -f /etc/sudoers.d/pave-$TAG   # optional cleanup"
-  echo "sudo rm -f /etc/sudoers.d/pave-$TAG   # or remove it manually at any time"
+  echo "== sudo enforces NOTAFTER=$DEADLINE UTC; timer is optional cleanup =="
+  echo "sudo systemd-run --on-active=${MINUTES}m --unit=pave-expire-$TAG /usr/bin/rm -f $LIVE"
+  echo "sudo rm -f $LIVE   # or remove it manually at any time"
 fi
+echo "sudo rm -f $STAGE   # staging copy; keep it for audit if you prefer"
 echo
 echo "== Run the target afterwards (no password) =="
 echo "sudo $CMD"

@@ -74,8 +74,11 @@ Generate a precise, reviewable grant with the bundled generator:
   --duration once|always|time [--minutes N]
 ```
 
-It prints a sudoers fragment plus the exact install/verify/expiry commands for
-the operator. Use it when:
+It prints a sudoers fragment plus the exact stage/review/verify/activation
+commands. Activation copies the candidate into root-owned `/var/lib/pave`,
+prints its sha256, validates that staged copy, and atomically moves it into
+`/etc/sudoers.d`; never install from the user-writable `/tmp` candidate. Use it
+when:
 
 - the goal needs exactly one command/script, and
 - a full window is more authority than the goal justifies.
