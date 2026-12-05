@@ -70,10 +70,15 @@ grep -q 'cannot fast-forward $src to origin/$ref' install.sh \
 grep -q 'fetch -q origin "$ref"' install.sh \
   && grep -q 'FETCH_HEAD\^{commit}' install.sh \
   && ok "installer resolves the published revision" || bad "installer trusts local refs"
-grep -q 'git -C "$src" archive "$PREPARED_COMMIT"' install.sh \
-  && grep -q 'ls-files -v' install.sh \
-  && ok "installer exports the verified commit and rejects hidden index flags" \
-  || bad "installer applies the working tree"
+grep -q 'git clone -q "$REPO" "$deploy_dir"' install.sh \
+  && grep -q 'fresh clone resolved' install.sh \
+  && grep -q 'GIT_NO_REPLACE_OBJECTS=1' install.sh \
+  && ok "installer deploys from a fresh clone of the verified commit" \
+  || bad "installer deploys from the local working tree"
+grep -q 'GIT_NO_REPLACE_OBJECTS=1' dot_local/bin/executable_xcloud-dots \
+  && grep -q "has local changes; use 'xcloud-dots apply'" dot_local/bin/executable_xcloud-dots \
+  && ok "update refuses dirty source and ignores replacement refs" \
+  || bad "update can apply unpublished changes"
 grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-unlock \
   && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
 grep -q 'NOTAFTER=$DEADLINE' dot_config/opencode/skills/pave/executable_pave.sh \

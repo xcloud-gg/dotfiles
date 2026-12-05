@@ -11,6 +11,8 @@
 #   xcloud-dots edit             edit ~/.config/hypr/dms/binds-user.lua
 #   xcloud-dots doctor           check DMS, Hyprland and the theme state
 set -euo pipefail
+# Never let replacement refs change bytes behind a commit ID.
+export GIT_NO_REPLACE_OBJECTS=1
 
 SETTINGS="${XDG_CONFIG_HOME:-$HOME/.config}/dms/settings.json"
 GREEN="#00FF00"
@@ -110,9 +112,28 @@ apply_dots() { need chezmoi; chezmoi apply; }
 update_dots() {
   need git
   need chezmoi
-  local src
+  local src origin dirty want head expected
+  expected=${XCLOUD_DOTFILES_REPO:-https://github.com/xcloud-gg/dotfiles.git}
   src=$(chezmoi source-path) || die "chezmoi source not found"
-  git -C "$src" pull --ff-only
+  origin=$(git -C "$src" remote get-url origin 2>/dev/null || true)
+  [[ ${origin%.git} == "${expected%.git}" ]] \
+    || die "unexpected source origin: ${origin:-none}"
+  dirty=$(git -C "$src" status --porcelain --untracked-files=all --ignored) \
+    || die "cannot read git status in $src"
+  [[ -z $dirty ]] \
+    || die "$src has local changes; use 'xcloud-dots apply' for intentional local edits"
+  if git -C "$src" ls-files -v | grep -qE '^[a-z]|^S '; then
+    die "$src has assume-unchanged/skip-worktree entries; clear them first"
+  fi
+  git -C "$src" fetch -q origin || die "cannot fetch origin"
+  want=$(git -C "$src" rev-parse "refs/remotes/origin/main^{commit}") \
+    || die "cannot resolve origin/main"
+  git -C "$src" checkout -q main || die "cannot check out main"
+  git -C "$src" merge -q --ff-only "$want" \
+    || die "cannot fast-forward; local commits exist (push or reset them)"
+  head=$(git -C "$src" rev-parse HEAD) || die "cannot read HEAD"
+  [[ $head == "$want" ]] || die "source is at $head, expected $want"
+  git -C "$src" reset -q --hard "$want" || die "cannot reset source"
   chezmoi apply
 }
 

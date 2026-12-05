@@ -17,6 +17,8 @@
 # Mode options:  bootstrap/<mode>.sh --help.  Everything runs from main() at the end, so a download
 # cut short runs nothing.
 set -euo pipefail
+# Replacement refs can change object contents behind an unchanged commit ID.
+export GIT_NO_REPLACE_OBJECTS=1
 
 REPO=${XCLOUD_DOTFILES_REPO:-https://github.com/xcloud-gg/dotfiles.git}   # override only to test a fork or a local clone
 
@@ -103,16 +105,24 @@ dotfiles_mode() {  # chezmoi + this repository for the current user
   fi
   src=$(chezmoi source-path 2>/dev/null || echo "$HOME/.local/share/chezmoi")
   prepare_source "$src" "$ref"
-  local export_dir
-  export_dir=$(mktemp -d)
-  git -C "$src" archive "$PREPARED_COMMIT" | tar -x -C "$export_dir" \
-    || { rm -rf "$export_dir"; die "cannot export verified source"; }
-  say "chezmoi apply (verified ${PREPARED_COMMIT:0:12})"
-  if ! chezmoi --source "$export_dir" apply; then
-    rm -rf "$export_dir"
+  local deploy_dir deployed
+  deploy_dir=$(mktemp -d)
+  git clone -q "$REPO" "$deploy_dir" \
+    || { rm -rf "$deploy_dir"; die "cannot clone $REPO for deployment"; }
+  git -C "$deploy_dir" fetch -q origin "$ref" \
+    || { rm -rf "$deploy_dir"; die "ref $ref is not published in $REPO"; }
+  deployed=$(git -C "$deploy_dir" rev-parse "FETCH_HEAD^{commit}" 2>/dev/null) \
+    || { rm -rf "$deploy_dir"; die "cannot resolve $ref in the fresh clone"; }
+  [[ $deployed == "$PREPARED_COMMIT" ]] \
+    || { rm -rf "$deploy_dir"; die "fresh clone resolved $deployed, expected $PREPARED_COMMIT"; }
+  git -C "$deploy_dir" checkout -q --detach "$deployed" \
+    || { rm -rf "$deploy_dir"; die "cannot check out $deployed"; }
+  say "chezmoi apply (verified ${deployed:0:12})"
+  if ! chezmoi --source "$deploy_dir" apply; then
+    rm -rf "$deploy_dir"
     die "chezmoi apply failed"
   fi
-  rm -rf "$export_dir"
+  rm -rf "$deploy_dir"
   if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v dms &>/dev/null && [[ -x $HOME/.local/bin/xcloud-dots ]]; then
     say "pinning the green theme"
     "$HOME/.local/bin/xcloud-dots" theme green || say "theme step failed; run xcloud-dots theme green"

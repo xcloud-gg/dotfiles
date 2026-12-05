@@ -65,8 +65,8 @@ managed elsewhere).
 ## Quick commands
 
 ```sh
-xcloud-dots apply              # chezmoi apply
-xcloud-dots update             # git pull + apply
+xcloud-dots apply              # apply the chezmoi source (including local edits)
+xcloud-dots update             # fetch origin/main, refuse dirty/ahead, then apply
 xcloud-dots theme green        # pin #00FF00 (scheme-vibrant, spec 2025)
 xcloud-dots theme wallpaper    # clear the seed and follow the wallpaper
 xcloud-dots theme '#22CC88'    # any seed color
