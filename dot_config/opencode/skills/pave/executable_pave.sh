@@ -51,10 +51,21 @@ if [[ $MINUTES_SET -eq 1 ]]; then
   esac
 fi
 if [[ "$TARGET" != /* ]]; then echo "error: --target must be absolute" >&2; exit 2; fi
-if [[ "$TARGET" == *" "* ]]; then echo "error: --target must not contain spaces (sudoers cannot quote paths)" >&2; exit 2; fi
+if [[ ! "$USER" =~ ^[A-Za-z_][A-Za-z0-9._-]{0,31}$ || "$USER" == "ALL" ]]; then
+  echo "error: --user must be a plain account name" >&2; exit 2
+fi
+if [[ ! "$TARGET" =~ ^/[A-Za-z0-9._/@%+-]+$ ]]; then
+  echo "error: --target contains characters that sudoers cannot quote" >&2; exit 2
+fi
+if [[ $MINUTES_SET -eq 1 && ! "$MINUTES" =~ ^[0-9]+$ ]]; then
+  echo "error: --minutes must be a positive integer" >&2; exit 2
+fi
 if [[ "$DURATION" == time && "$MINUTES" -le 0 ]]; then echo "error: --duration time needs --minutes N > 0" >&2; exit 2; fi
 if [[ "$DURATION" == once ]]; then MINUTES=10; fi
 [[ -z "$TAG" ]] && TAG=$(basename "$TARGET" | tr -c 'A-Za-z0-9._-' '_')-$USER-$RANDOM
+if [[ ! "$TAG" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "error: --tag must contain only letters, digits, dot, underscore or dash" >&2; exit 2
+fi
 
 # ---- scope-specific checks ----------------------------------------------
 COMMENT=""

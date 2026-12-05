@@ -95,12 +95,37 @@ if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target
 else
   ok "pave.sh rejects --minutes with --duration always"
 fi
-if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration time --minutes 5 --tag timedtest >/dev/null 2>&1 \
-  && grep -q 'NOTAFTER=' /tmp/opencode/pave-timedtest.sudoers; then
-  ok "pave.sh emits a timed rule with NOTAFTER"
+timed_frag_ok() {  # TAG — exactly one rule, with NOTAFTER and a valid parse
+  local frag="/tmp/opencode/pave-$1.sudoers" rules
+  [[ -f $frag ]] || return 1
+  rules=$(grep -vE '^[[:space:]]*(#|$)' "$frag") || return 1
+  [[ $(printf '%s\n' "$rules" | grep -c .) -eq 1 ]] || return 1
+  grep -qE '^[^#]*NOTAFTER=[0-9]{14}Z NOPASSWD: /usr/bin/id$' <<<"$rules" || return 1
+  /usr/sbin/visudo -c -f "$frag" >/dev/null 2>&1
+}
+rm -f /tmp/opencode/pave-oncetest.sudoers /tmp/opencode/pave-timedtest.sudoers
+if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration once --tag oncetest >/dev/null 2>&1 \
+  && timed_frag_ok oncetest; then
+  ok "pave.sh once fragment has one NOTAFTER rule"
 else
-  bad "pave.sh timed rule lacks NOTAFTER"
+  bad "pave.sh once fragment is missing or unvalidated"
 fi
+if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration time --minutes 5 --tag timedtest >/dev/null 2>&1 \
+  && timed_frag_ok timedtest; then
+  ok "pave.sh timed fragment has one NOTAFTER rule"
+else
+  bad "pave.sh timed fragment is missing or unvalidated"
+fi
+baduser=$'xcloud\nALL ALL=(ALL) NOPASSWD: ALL'
+rm -f /tmp/opencode/pave-inject.sudoers
+if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration once --user "$baduser" --tag inject >/dev/null 2>&1; then
+  bad "pave.sh accepts a multiline user"
+else
+  ok "pave.sh rejects a multiline user"
+fi
+[[ ! -e /tmp/opencode/pave-inject.sudoers ]] \
+  && ok "pave.sh writes no fragment for an invalid user" \
+  || bad "pave.sh wrote a fragment for an invalid user"
 grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-unlock \
   && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
 grep -q 'NOTAFTER=$DEADLINE' dot_config/opencode/skills/pave/executable_pave.sh \
