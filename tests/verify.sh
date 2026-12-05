@@ -78,8 +78,8 @@ grep -q 'git clone -q "$REPO" "$deploy_dir"' install.sh \
 grep -q 'GIT_NO_REPLACE_OBJECTS=1' dot_local/bin/executable_xcloud-dots \
   && grep -q "has local changes; use 'xcloud-dots apply'" dot_local/bin/executable_xcloud-dots \
   && grep -q 'fetch -q origin refs/heads/main' dot_local/bin/executable_xcloud-dots \
-  && grep -q 'exec bash "$UPDATE_SRC/install.sh" dotfiles' dot_local/bin/executable_xcloud-dots \
-  && ok "update refuses dirty source and deploys via install.sh" \
+  && grep -q 'deploy_verified "$UPDATE_REPO" "$UPDATE_COMMIT"' dot_local/bin/executable_xcloud-dots \
+  && ok "update refuses dirty source and deploys a fresh clone" \
   || bad "update can apply unpublished changes"
 grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-unlock \
   && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
@@ -131,7 +131,8 @@ git -C "$fixture/seed" config user.email test@example.invalid
 git -C "$fixture/seed" config user.name test
 printf 'one\n' > "$fixture/seed/file"
 printf 'ignored.txt\n' > "$fixture/seed/.gitignore"
-git -C "$fixture/seed" add file .gitignore
+printf '#!/bin/sh\nexit 0\n' > "$fixture/seed/install.sh"
+git -C "$fixture/seed" add file .gitignore install.sh
 git -C "$fixture/seed" commit -qm one
 git -C "$fixture/seed" branch -M main
 git -C "$fixture/seed" remote add origin "$fixture/remote.git"
@@ -237,6 +238,35 @@ else
   ok "update rejects source ahead of origin"
 fi
 git -C "$fixture/clean" reset -q --hard origin/main
+
+# Deploy must come from a fresh clone at the verified commit, not the source.
+fakebin="$fixture/bin"; marker="$fixture/deployed"
+mkdir -p "$fakebin"
+cat > "$fakebin/chezmoi" <<'EOF'
+#!/bin/sh
+src=$2
+printf '%s %s\n' "$(git -C "$src" rev-parse HEAD)" "$(sha256sum "$src/install.sh" | cut -d' ' -f1)" > "$MARKER"
+EOF
+chmod +x "$fakebin/chezmoi"
+commit=$(git -C "$fixture/seed" rev-parse main)
+hash=$(git -C "$fixture/seed" show main:install.sh | sha256sum | cut -d' ' -f1)
+if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; export MARKER="$marker"; PATH="$fakebin:$PATH" deploy_verified "$fixture/remote.git" "$commit") >/dev/null 2>&1; then
+  read -r mcommit mhash < "$marker"
+  [[ $mcommit == "$commit" && $mhash == "$hash" ]] \
+    && ok "update deploys a fresh clone of the verified commit" \
+    || bad "update deployed different bytes"
+else
+  bad "update deploy failed for a verified commit"
+fi
+
+# If upstream moves after verification, deploy must abort rather than take B.
+git -C "$fixture/seed" commit -q --allow-empty -m newer
+git -C "$fixture/seed" push -q origin main
+if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; export MARKER="$marker"; PATH="$fakebin:$PATH" deploy_verified "$fixture/remote.git" "$commit") >/dev/null 2>&1; then
+  bad "update deploys after upstream moved"
+else
+  ok "update aborts when upstream moved"
+fi
 
 # 6. Nothing that must stay private is tracked.
 if git ls-files 2>/dev/null | grep -qE 'dot_config/opencode/(service|cli)\.json$'; then

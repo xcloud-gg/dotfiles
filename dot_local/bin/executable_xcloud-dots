@@ -132,15 +132,39 @@ prepare_update() {  # [SRC] — verify the source is clean and at published main
   [[ $head == "$want" ]] || die "source is at $head, expected $want"
   git -C "$src" reset -q --hard "$want" || die "cannot reset source"
   UPDATE_SRC=$src
+  UPDATE_REPO=$expected
   UPDATE_COMMIT=$want
+}
+
+deploy_verified() {  # REPO COMMIT — apply a fresh checkout of exactly COMMIT
+  local repo=$1 commit=$2 dir deployed
+  dir=$(mktemp -d)
+  if ! git clone -q "$repo" "$dir"; then
+    rm -rf "$dir"; die "cannot clone $repo for deployment"
+  fi
+  if ! git -C "$dir" fetch -q origin refs/heads/main; then
+    rm -rf "$dir"; die "cannot fetch origin/main for deployment"
+  fi
+  deployed=$(git -C "$dir" rev-parse "FETCH_HEAD^{commit}" 2>/dev/null)
+  if [[ $deployed != "$commit" ]]; then
+    rm -rf "$dir"; die "origin/main is now ${deployed:-unknown}; re-run update"
+  fi
+  if ! git -C "$dir" checkout -q --detach "$deployed"; then
+    rm -rf "$dir"; die "cannot check out $deployed"
+  fi
+  if ! chezmoi --source "$dir" apply; then
+    rm -rf "$dir"; die "chezmoi apply failed"
+  fi
+  rm -rf "$dir"
 }
 
 update_dots() {
   need git
   need chezmoi
   prepare_update
-  say "deploying verified ${UPDATE_COMMIT:0:12} via install.sh"
-  exec bash "$UPDATE_SRC/install.sh" dotfiles
+  say "deploying verified ${UPDATE_COMMIT:0:12}"
+  deploy_verified "$UPDATE_REPO" "$UPDATE_COMMIT"
+  say "updated to ${UPDATE_COMMIT:0:12}"
 }
 
 doctor() {
