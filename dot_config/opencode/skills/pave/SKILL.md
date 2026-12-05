@@ -1,0 +1,79 @@
+---
+name: Pave (goal-scoped unlock)
+description: Use when the operator invokes pave to authorize you to obtain whatever access you need to finish their goal — a time-boxed, auto-expiring sudo window — rather than asking for approval on every step
+---
+
+# Pave — operator-invoked, goal-scoped authorization
+
+`pave` is NOT a permanent grant. It is a **window the operator opens for a
+specific goal**: when they invoke it, you may obtain (or already hold) temporary
+full sudo, do whatever the goal requires, and the access vanishes when the
+window ends.
+
+Two ways to get that access, depending on the goal:
+
+- **Unlock (default)** — the operator runs `sudo pave-unlock <minutes>`. You get
+  time-boxed full sudo for exactly that window and self-serve everything inside
+  it. Use this when the goal needs arbitrary privileged work (installs, service
+  changes, reading logs, user/group changes, etc.).
+- **Scoped grant** — for a goal that needs only one narrow command or script,
+  generate a precise grant with the bundled generator (below) instead of a full
+  window.
+
+## Default flow — the unlock window
+
+1. The operator invokes you (for example `@pave` / `/pave`) with a goal.
+2. You plan what you need to do and estimate a time window.
+3. Hand the operator ONE command to open the window:
+   ```sh
+   sudo pave-unlock 30      # 30 minutes (or another duration, default 60)
+   ```
+4. Inside the window, run whatever the goal needs with `sudo -n <cmd>` — no
+   password, no per-command approval.
+5. When done (or when time runs out), the grant is gone. Ask the operator to run
+   `sudo pave-unlock lock` early if you finish sooner, or just let the timer
+   expire.
+
+One-time setup (operator runs once, ever):
+
+```sh
+sudo install -o root -g root -m 0755 ~/.config/opencode/skills/pave/pave-unlock /usr/local/sbin/pave-unlock
+```
+
+## Rules you must follow inside a window
+
+- Only take actions that serve the operator's stated goal. Do not use the window
+  for unrelated changes, and do not extend it beyond the goal without asking.
+- Keep the catastrophic firewall regardless: never reformat a disk, mass-delete
+  (`rm -rf /`), `dd` to a device, force-push, or shut down/reboot without an
+  explicit operator confirmation. The OpenCode permission layer enforces
+  ask/deny for these; honor it.
+- Never write new sudoers grants or a self-service bootstrap. Within the window
+  that would be technically possible — do not.
+- Prefer `sudo -n` (fails loudly if the grant is missing or expired) over `sudo`
+  (which would block on a password prompt).
+
+## Scoped alternative — when only one narrow thing is needed
+
+Generate a precise, reviewable grant with the bundled generator:
+
+```sh
+~/.config/opencode/skills/pave/pave.sh \
+  --scope folder|file --target /abs/path \
+  --duration once|always|time [--minutes N]
+```
+
+It prints a sudoers fragment plus the exact install/verify/expiry commands for
+the operator. Use it when:
+
+- the goal needs exactly one command/script, and
+- a full window is more authority than the goal justifies.
+
+For a script grant, run it as `sudo <script>` — never `sudo bash <script>` (which
+bypasses the rule).
+
+## Guiding principle
+
+Least privilege for the goal: prefer a scoped grant for a single command, and the
+time-boxed unlock for general work. Never permanent full root unless the operator
+separately and explicitly asks for it.

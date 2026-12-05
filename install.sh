@@ -4,7 +4,7 @@
 #   bash <(curl -fsSL https://raw.githubusercontent.com/xcloud-gg/dotfiles/main/install.sh) [MODE] [OPTIONS]
 #
 # MODE (asked for when omitted on a terminal):
-#   dotfiles    this repository's X11/i3 rice for the current user, through chezmoi (default)
+#   dotfiles    this repository's Hyprland/DMS dotfiles for the current user, through chezmoi (default)
 #   operator    operator workstation (loki today, thor later): gh, Claude Code, ~/xcloud with xcloud-docs and
 #               xcloud-state kept current (signed commits only), xcloud-approve, and an operator Claude
 #               workspace that loads the current build state at every session start
@@ -23,7 +23,7 @@ REPO=${XCLOUD_DOTFILES_REPO:-https://github.com/xcloud-gg/dotfiles.git}   # over
 usage() {  # the file may be a pipe (bash <(curl …)), so the help text is inline rather than read back
   cat <<'HELP'
 usage: bash <(curl -fsSL https://raw.githubusercontent.com/xcloud-gg/dotfiles/main/install.sh) [MODE] [--ref REF] [OPTIONS]
-  dotfiles     the X11/i3 rice for the current user (chezmoi)           [default]
+  dotfiles     the Hyprland/DMS dotfiles for the current user (chezmoi) [default]
   operator     operator workstation: gh, Claude Code, ~/xcloud, xcloud-approve   (… operator --help)
   agent-host   agent host from a signed kit tag, then bootstrap-host.sh          (… agent-host --help)
 HELP
@@ -56,14 +56,16 @@ dotfiles_mode() {  # chezmoi + this repository for the current user
   src=$(chezmoi source-path 2>/dev/null || echo "$HOME/.local/share/chezmoi")
   if [[ -d $src/.git ]]; then
     say "updating $src"
-    git -C "$src" fetch -q origin && git -C "$src" checkout -q "$ref" && { git -C "$src" merge -q --ff-only "origin/$ref" 2>/dev/null || true; }
+    git -C "$src" fetch -q origin || die "cannot fetch origin in $src"
+    git -C "$src" checkout -q "$ref" || die "cannot check out $ref in $src"
+    git -C "$src" merge -q --ff-only "origin/$ref" 2>/dev/null || true
   else
     say "cloning xcloud-gg/dotfiles@$ref into $src"
-    fetch_repo "$src" "$ref"
+    fetch_repo "$src" "$ref" || die "cannot fetch $REPO@$ref"
   fi
   say "chezmoi apply"
   chezmoi init --apply
-  echo "done — log out and back in (or start i3) to pick up the desktop configuration."
+  echo "done — log out and back in to pick up the Hyprland/DMS configuration."
 }
 
 main() {

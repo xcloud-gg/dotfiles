@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# pave-unlock — open a time-boxed, auto-expiring window of full sudo for the
+# OpenCode agent, so it can do whatever it needs to finish the operator's goal.
+#
+# Run by the OPERATOR (requires their password), once per pave session:
+#   sudo pave-unlock 30        # 30-minute window
+#   sudo pave-unlock           # 60-minute window (default)
+#   sudo pave-unlock lock      # close any active grant immediately
+#
+# One-time install of this helper:
+#   sudo install -o root -g root -m 0755 ~/.config/opencode/skills/pave/pave-unlock /usr/local/sbin/pave-unlock
+#
+# The grant is FULL root and auto-removes when its timer fires. During the window
+# the agent could in principle extend the grant, so the expiry is an
+# organisational boundary, not a hard security guarantee.
+set -euo pipefail
+
+[ "$(id -u)" -eq 0 ] || { echo "error: run as root: sudo pave-unlock [minutes | lock]" >&2; exit 1; }
+
+AGENT="${PAVE_USER:-xcloud}"
+FRAG="/etc/sudoers.d/opencode-pave"
+SELF="/usr/local/sbin/pave-unlock"
+
+if [[ "${1:-60}" == "lock" ]]; then
+  rm -f "$FRAG"
+  echo "pave locked: no active full-sudo grant."
+  exit 0
+fi
+
+MIN="${1:-60}"
+case "$MIN" in
+  *[!0-9]*|"") echo "usage: sudo pave-unlock [minutes | lock]" >&2; exit 2 ;;
+esac
+
+umask 077
+{
+  echo "# opencode pave unlock — created $(date -Is), expires in ${MIN}m"
+  echo "# operator-invoked; removed by systemd timer."
+  echo "${AGENT} ALL=(ALL:ALL) NOPASSWD: ALL"
+} > "$FRAG"
+chown root:root "$FRAG"
+chmod 0440 "$FRAG"
+
+# Validate syntax and roll back on failure.
+if ! /usr/sbin/visudo -c -f "$FRAG" >/dev/null 2>&1; then
+  rm -f "$FRAG"
+  echo "error: generated sudoers failed validation; no grant installed." >&2
+  exit 1
+fi
+
+if command -v systemd-run >/dev/null 2>&1; then
+  UNIT="pave-expire-$(date +%s)"
+  systemd-run --on-active="${MIN}m" --unit="$UNIT" /usr/bin/rm -f "$FRAG" >/dev/null
+  echo "pave unlocked: full unattended sudo for ${MIN} minutes (auto-expires via $UNIT)."
+else
+  echo "warning: systemd-run missing; grant will NOT auto-expire."
+fi
+echo "cancel early:  sudo $SELF lock"

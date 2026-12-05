@@ -12,7 +12,7 @@
 # Does, idempotently: git/gh/jq/python3-yaml/ssh-keygen; Claude Code; gh login; SSH commit signing check;
 # ~/xcloud/{xcloud-docs,xcloud-state} (docs only across signed commits — xcloud-sync); xcloud-sync and
 # xcloud-approve on PATH; the operator Claude workspace ~/xcloud/operator (CLAUDE.md, SessionStart hook).
-# It never creates, reads, or moves a private key, and never applies the X11/i3 rice.
+# It never creates, reads, or moves a private key, and never applies the desktop dotfiles.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=lib.sh

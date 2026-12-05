@@ -18,7 +18,7 @@ operator. Act on it; re-read what it points to rather than trusting memory. `xcl
 | Registry (single source for hosts, addresses, ports, accounts) and its generated index | `~/xcloud/xcloud-docs/registry/xcloud.yaml`, `xcloud-index-registry.md` |
 | Agent kit (bootstrap, allow files, prompts, workspace rules) | `~/xcloud/xcloud-docs/agent-kit/` (README first) |
 | Build record: agent status, decisions, checklists, hand-offs, recorded values, versions | `~/xcloud/xcloud-state/` |
-| Desktop rice, netinst installer | `xcloud-gg/dotfiles` (`installer/`) |
+| Desktop dotfiles (Hyprland/DMS) | `xcloud-gg/dotfiles` |
 | Live ISO (fenrir; also used to install thor and agent hosts) | `xc0-sh/fenrir` |
 
 Upstream documentation beats memory: check the pinned release's own docs before advising on any component.
@@ -47,7 +47,7 @@ thor does not exist yet. The path from nothing to running agents:
    dotfiles and the agent kit (take the kit from the signed tag, not an unsigned copy).
 3. **Install thor** from the ISO ("Install – thor"); first boot runs `bootstrap-host.sh --roles platform,aios-thor`.
 4. **L0/L1 — operator, assisted by you** (thor spec §5–§11): firmware, sources, NVIDIA + MOK, zram, snapper → snapshot
-   `base`; X11, i3, displays, audio, gaming → snapshot `desktop`. The operator runs every root command; you draft
+   `base`; Wayland, Hyprland/DMS, displays, audio, gaming → snapshot `desktop`. The operator runs every root command; you draft
    each step from the spec with its check (`1. step → verify: check`), explain deviations, and record the result.
    Note the ISO's deviations from the thor spec (see its README) and raise them before L0 is declared done.
 5. **Agents:** `su - xcloud`, `cd /opt/claude/xcloud/<agent>`, `claude`; secrets into the agent's `inbox/`.

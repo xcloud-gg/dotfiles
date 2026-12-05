@@ -1,0 +1,228 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Cost-aware default: a cheap, fast frontier executor. Strong models are
+  // pinned per-specialist and per-advisor instead of driving every turn.
+  // Root `model` takes provider/model without `#variant`; agents select variants.
+  "model": "opencode/deepseek-v4.1-flash",
+
+  // Format files after edits when a project formatter is available.
+  "formatter": true,
+
+  // Tell me about updates instead of installing them silently.
+  "update": "notify",
+
+  // Keep more recent context and compact earlier.
+  "compaction": {
+    "auto": true,
+    "keep": { "tokens": 20000 },
+    "buffer": "15%"
+  },
+
+  // Preserve more of large tool results before truncating.
+  "tool_output": {
+    "max_lines": 3000,
+    "max_bytes": 76800
+  },
+
+  "experimental": {
+    // Multi-step task tracking.
+    "todo": true,
+    // Allow a subagent to launch one more level of subagents.
+    "subagent_depth": 2,
+    // Best available image generation model.
+    "image_generate": { "model": "opencode/gpt-image-2.5-sunburst" },
+    // Keep project services loaded longer between sessions.
+    "location_idle_timeout": "4 hours"
+  },
+
+  // Pin built-in subagents to verified fast/strong models so they never inherit
+  // an unauthenticated provider route.
+  "agents": {
+    "explore": {
+      "model": "opencode-go/hy4-flash#high"
+    },
+    "general": {
+      "model": "opencode/deepseek-v4.1-flash#high"
+    }
+  },
+
+  // Do not wake the file watcher for generated or dependency trees.
+  "watcher": {
+    "ignore": [
+      "**/node_modules/**",
+      "**/.git/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/coverage/**",
+      "**/.next/**",
+      "**/.nuxt/**",
+      "**/.turbo/**",
+      "**/target/**",
+      "**/.venv/**",
+      "**/__pycache__/**",
+      "**/.cache/**",
+      "**/vendor/**"
+    ]
+  },
+
+  // Ordered rules: the last matching rule wins.
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" },
+
+    // Secrets: ask before reading real env files, allow the template, and
+    // hard-deny machine-local OpenCode service credentials.
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "read", "resource": "*service.json", "effect": "deny" },
+
+    // Shell can read the same secrets, so gate commands that mention them or
+    // dump the environment. This is best-effort matching, not a sandbox.
+    { "action": "shell", "resource": "*.env", "effect": "ask" },
+    { "action": "shell", "resource": "*.env *", "effect": "ask" },
+    { "action": "shell", "resource": "*.env.*", "effect": "ask" },
+    { "action": "shell", "resource": "env", "effect": "ask" },
+    { "action": "shell", "resource": "env *", "effect": "ask" },
+    { "action": "shell", "resource": "printenv", "effect": "ask" },
+    { "action": "shell", "resource": "printenv *", "effect": "ask" },
+
+    // General sudo runs unattended. An operator-installed grant enables it at
+    // the OS level (see ~/sudoers-allow-general.sudoers); the firebreak rules
+    // further down keep the catastrophic commands guarded.
+    { "action": "shell", "resource": "sudo *", "effect": "allow" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -r *", "effect": "ask" },
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "npm publish *", "effect": "ask" },
+    { "action": "shell", "resource": "docker run *", "effect": "ask" },
+    { "action": "shell", "resource": "docker rm *", "effect": "ask" },
+    { "action": "shell", "resource": "docker rmi *", "effect": "ask" },
+    { "action": "shell", "resource": "docker stop *", "effect": "ask" },
+    { "action": "shell", "resource": "docker kill *", "effect": "ask" },
+    { "action": "shell", "resource": "docker push *", "effect": "ask" },
+    { "action": "shell", "resource": "docker system prune*", "effect": "ask" },
+    { "action": "shell", "resource": "docker volume rm *", "effect": "ask" },
+    { "action": "shell", "resource": "docker compose up *", "effect": "ask" },
+    { "action": "shell", "resource": "docker compose down *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl apply *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl delete *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl create *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl replace *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl patch *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl edit *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl scale *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl rollout *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl exec *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl drain *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl cordon *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl taint *", "effect": "ask" },
+    { "action": "shell", "resource": "terraform apply *", "effect": "ask" },
+    { "action": "shell", "resource": "terraform destroy *", "effect": "ask" },
+    { "action": "shell", "resource": "chmod 777 *", "effect": "ask" },
+    { "action": "shell", "resource": "dd *", "effect": "ask" },
+
+    // Firebreak: even with unattended sudo, these stay guarded.
+    // (After the "sudo *" allow above, so the last match wins.)
+    { "action": "shell", "resource": "sudo mkfs*", "effect": "deny" },
+    { "action": "shell", "resource": "sudo rm -rf /*", "effect": "deny" },
+    { "action": "shell", "resource": "sudo rm -rf *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo dd *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo git push *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo git reset --hard *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo shutdown *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo reboot *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo poweroff *", "effect": "ask" },
+
+    // Never format a disk or expose service.json via shell.
+    { "action": "shell", "resource": "*service.json*", "effect": "deny" },
+    { "action": "shell", "resource": "mkfs*", "effect": "deny" }
+  ],
+
+  "mcp": {
+    "timeout": {
+      "startup": 60000,
+      "catalog": 30000,
+      "execution": 900000
+    },
+    "servers": {
+      // Current, version-specific library documentation.
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "oauth": false,
+        "pool": true
+      },
+
+      // Search real code across public GitHub repositories.
+      // Named `grep-app` so it never collides with the built-in `grep` tool.
+      "grep-app": {
+        "type": "remote",
+        "url": "https://mcp.grep.app",
+        "oauth": false
+      },
+
+      // Ask questions about any public GitHub repository.
+      // Enabled on request; its server instructions are large.
+      "deepwiki": {
+        "type": "remote",
+        "url": "https://mcp.deepwiki.com/mcp",
+        "oauth": false
+      },
+
+      // Real browser automation and accessibility snapshots.
+      "playwright": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@playwright/mcp@0.0.86",
+          "--browser",
+          "chromium",
+          "--headless",
+          "--isolated",
+          // Headless and isolated, so the sandbox tradeoff is contained.
+          "--no-sandbox"
+        ],
+        "environment": {
+          "LD_LIBRARY_PATH": "{env:HOME}/.local/playwright-libs/usr/lib/x86_64-linux-gnu:{env:HOME}/.local/playwright-libs/lib/x86_64-linux-gnu"
+        },
+        "timeout": { "startup": 120000 }
+      },
+
+      // Persistent knowledge graph across sessions.
+      "memory": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@modelcontextprotocol/server-memory@2.2.2"
+        ],
+        "environment": {
+          "MEMORY_FILE_PATH": "{env:HOME}/.local/share/opencode/memory.jsonl"
+        }
+      },
+
+      // Chrome performance/network traces. Enabled on request.
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@1.15.0",
+          "--headless",
+          "--isolated"
+        ]
+      },
+
+      // Sentry errors, traces, and logs. Authenticate with /mcps if needed.
+      "sentry": {
+        "type": "remote",
+        "url": "https://mcp.sentry.dev/mcp"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Machine-local auth/state; never commit.
+service.json
+cli.json
+
+# Local logs and state.
+*.log
