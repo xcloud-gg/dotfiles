@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# xcloud-dots — manage this machine's Hyprland/DMS dotfiles and green theme.
+#
+#   xcloud-dots apply            apply the chezmoi source to $HOME
+#   xcloud-dots update           git pull the source, then apply
+#   xcloud-dots theme [status]   show the active theme settings
+#   xcloud-dots theme green      pin the palette to #00FF00 (seed color)
+#   xcloud-dots theme #RRGGBB    pin the palette to another seed color
+#   xcloud-dots theme wallpaper  follow the current wallpaper again
+#   xcloud-dots hotkeys          print the Hyprland keybind cheatsheet
+#   xcloud-dots edit             edit ~/.config/hypr/dms/binds-user.lua
+#   xcloud-dots doctor           check DMS, Hyprland and the theme state
+set -euo pipefail
+
+SETTINGS="${XDG_CONFIG_HOME:-$HOME/.config}/dms/settings.json"
+GREEN="#00FF00"
+SCHEME="${XCLOUD_THEME_SCHEME:-scheme-vibrant}"
+SPEC="${XCLOUD_THEME_SPEC:-2025}"
+
+say() { printf 'xcloud-dots: %s\n' "$*"; }
+die() { printf 'xcloud-dots: %s\n' "$*" >&2; exit 1; }
+
+need() { command -v "$1" >/dev/null 2>&1 || die "missing dependency: $1"; }
+
+usage() {
+  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+  exit 2
+}
+
+# Merge only the keys we own; DMS keeps the rest of its state.
+settings_set() {
+  need python3
+  mkdir -p "$(dirname "$SETTINGS")"
+  python3 - "$SETTINGS" "$1" <<'PY'
+import json, os, sys, tempfile
+
+path, raw = sys.argv[1], sys.argv[2]
+try:
+    with open(path) as fh:
+        data = json.load(fh)
+except FileNotFoundError:
+    data = {}
+except json.JSONDecodeError:
+    raise SystemExit(f"cannot parse {path}; fix or remove it first")
+
+data.update(json.loads(raw))
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".settings-", suffix=".json")
+try:
+    with os.fdopen(fd, "w") as fh:
+        json.dump(data, fh, indent=2)
+        fh.write("\n")
+    os.replace(tmp, path)
+except Exception:
+    os.unlink(tmp)
+    raise
+PY
+}
+
+theme_keys() {  # seed scheme spec
+  settings_set "$(printf '{"currentThemeName": "dynamic", "matugenSeedColor": "%s", "matugenScheme": "%s", "matugenSpec": "%s", "generateThemeAtStartup": true}' "$1" "$SCHEME" "$SPEC")"
+}
+
+theme_status() {
+  need python3
+  python3 - "$SETTINGS" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+try:
+    with open(path) as fh:
+        d = json.load(fh)
+except FileNotFoundError:
+    d = {}
+print(f"theme        {d.get('currentThemeName', '(DMS default)')}")
+print(f"seed color   {d.get('matugenSeedColor') or '(wallpaper)'}")
+print(f"scheme       {d.get('matugenScheme', 'scheme-tonal-spot')}")
+print(f"spec         {d.get('matugenSpec', '2021')}")
+PY
+  if [[ -r "$HOME/.config/hypr/dms/colors.lua" ]]; then
+    grep -m1 'active_border' "$HOME/.config/hypr/dms/colors.lua" | sed 's/^[[:space:]]*/accent       /'
+  fi
+}
+
+theme_green() {
+  theme_keys "$GREEN"
+  say "pinned seed $GREEN ($SCHEME, spec $SPEC); DMS is regenerating"
+}
+
+theme_hex() {
+  local hex=${1:-}
+  [[ $hex =~ ^#?[0-9a-fA-F]{6}$ ]] || die "expected a hex color such as #00FF00"
+  [[ $hex == \#* ]] || hex="#$hex"
+  theme_keys "$hex"
+  say "pinned seed $hex ($SCHEME, spec $SPEC); DMS is regenerating"
+}
+
+theme_wallpaper() {
+  theme_keys ""
+  say "cleared the seed; DMS follows the wallpaper again"
+}
+
+hotkeys() { need dms; dms keybinds show hyprland; }
+
+edit_binds() {
+  need "${EDITOR:-nvim}"
+  exec "${EDITOR:-nvim}" "$HOME/.config/hypr/dms/binds-user.lua"
+}
+
+apply_dots() { need chezmoi; chezmoi apply; }
+
+update_dots() {
+  need git
+  need chezmoi
+  local src
+  src=$(chezmoi source-path) || die "chezmoi source not found"
+  git -C "$src" pull --ff-only
+  chezmoi apply
+}
+
+doctor() {
+  local rc=0
+  command -v dms >/dev/null || { say "dms missing"; rc=1; }
+  command -v hyprctl >/dev/null || { say "hyprctl missing"; rc=1; }
+  command -v chezmoi >/dev/null || say "chezmoi missing (only needed for apply/update)"
+  if command -v dms >/dev/null; then
+    dms doctor || rc=1
+  fi
+  theme_status
+  return "$rc"
+}
+
+case ${1:-} in
+  apply) apply_dots ;;
+  update) update_dots ;;
+  theme)
+    case ${2:-status} in
+      status) theme_status ;;
+      green) theme_green ;;
+      wallpaper) theme_wallpaper ;;
+      \#*|[0-9a-fA-F]*) theme_hex "$2" ;;
+      *) die "unknown theme: $2 (green, wallpaper, #RRGGBB, status)" ;;
+    esac ;;
+  hotkeys) hotkeys ;;
+  edit) edit_binds ;;
+  doctor) doctor ;;
+  ""|-h|--help) usage ;;
+  *) die "unknown command: $1 (apply, update, theme, hotkeys, edit, doctor)" ;;
+esac

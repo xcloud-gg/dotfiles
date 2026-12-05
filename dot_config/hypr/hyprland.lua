@@ -87,6 +87,8 @@ require("dms.layout")
 require("dms.cursor")
 require("dms.input")
 require("dms.binds")
+-- xcloud/* is managed by chezmoi; DMS owns the rest of dms/*.lua.
+pcall(require, "xcloud.binds")
 require("dms.binds-user")
 require("dms.windowrules")
 

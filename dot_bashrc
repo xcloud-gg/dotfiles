@@ -114,3 +114,10 @@ fi
 
 # opencode
 export PATH="$HOME/.opencode/bin:$PATH"
+
+# xcloud QOL
+export EDITOR="${EDITOR:-nvim}"
+alias ll='eza -lah --group-directories-first'
+alias la='eza -a --group-directories-first'
+alias gs='git status -sb'
+alias dots='xcloud-dots'

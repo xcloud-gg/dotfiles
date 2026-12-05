@@ -65,7 +65,12 @@ dotfiles_mode() {  # chezmoi + this repository for the current user
   fi
   say "chezmoi apply"
   chezmoi init --apply
+  if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v dms &>/dev/null && [[ -x $HOME/.local/bin/xcloud-dots ]]; then
+    say "pinning the green theme"
+    "$HOME/.local/bin/xcloud-dots" theme green || say "theme step failed; run xcloud-dots theme green"
+  fi
   echo "done — log out and back in to pick up the Hyprland/DMS configuration."
+  echo "theme: xcloud-dots theme green (or 'wallpaper'); hotkeys: Super+Alt+H"
 }
 
 main() {

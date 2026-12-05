@@ -2,3 +2,14 @@
 README.md
 install.sh
 bootstrap
+docs
+tests
+
+# DMS owns these; never add them back to the source state.
+dot_config/hypr/dms
+dot_config/dms
+dot_config/kitty/dank-*.conf
+dot_config/gtk-3.0
+dot_config/gtk-4.0
+dot_config/qt6ct
+dot_config/dgop
