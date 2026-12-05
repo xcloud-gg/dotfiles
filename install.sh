@@ -37,31 +37,29 @@ fetch_repo() {  # DIR REF — clone this repository at REF (branch, tag or commi
 }
 
 prepare_source() {  # SRC REF — verify/update a checkout of this repository
-  local src=$1 ref=$2 origin head want target kind
+  local src=$1 ref=$2 origin head want dirty
   if [[ -d $src/.git ]]; then
     say "updating $src"
     origin=$(git -C "$src" remote get-url origin 2>/dev/null || true)
     [[ ${origin%.git} == "${REPO%.git}" ]] \
       || die "refusing $src: origin is '${origin:-none}', expected $REPO"
-    [[ -z $(git -C "$src" status --porcelain --untracked-files=all --ignored) ]] \
+    dirty=$(git -C "$src" status --porcelain --untracked-files=all --ignored) \
+      || die "cannot read git status in $src"
+    [[ -z $dirty ]] \
       || die "$src has local or ignored changes; commit/stash them or use a clean clone"
-    git -C "$src" fetch -q origin || die "cannot fetch origin in $src"
-    # Resolve the requested revision from what the remote actually publishes,
-    # never from a local-only branch of the same name.
+    # Fetch exactly the requested ref and use FETCH_HEAD: a local branch or tag
+    # with the same name must never shadow what the remote publishes.
+    git -C "$src" fetch -q origin "$ref" || die "ref $ref is not published in $REPO"
+    want=$(git -C "$src" rev-parse "FETCH_HEAD^{commit}" 2>/dev/null) || die "cannot resolve $ref in $src"
     if git -C "$src" rev-parse --verify --quiet "refs/remotes/origin/$ref" >/dev/null; then
-      kind=branch target="refs/remotes/origin/$ref"
-    elif git -C "$src" rev-parse --verify --quiet "refs/tags/$ref" >/dev/null; then
-      kind=tag target="refs/tags/$ref"
+      if git -C "$src" show-ref --verify --quiet "refs/heads/$ref"; then
+        git -C "$src" checkout -q "$ref" || die "cannot check out $ref in $src"
+        git -C "$src" merge -q --ff-only "$want" || die "cannot fast-forward $src to origin/$ref"
+      else
+        git -C "$src" checkout -q -b "$ref" "$want" || die "cannot create $ref in $src"
+      fi
     else
-      git -C "$src" fetch -q origin "$ref" || die "ref $ref is not published in $REPO"
-      kind=commit target=FETCH_HEAD
-    fi
-    want=$(git -C "$src" rev-parse "$target^{commit}" 2>/dev/null) || die "cannot resolve $ref in $src"
-    if [[ $kind == branch ]]; then
-      git -C "$src" checkout -q "$ref" || die "cannot check out $ref in $src"
-      git -C "$src" merge -q --ff-only "$target" || die "cannot fast-forward $src to origin/$ref"
-    else
-      git -C "$src" checkout -q "$want" || die "cannot check out $want in $src"
+      git -C "$src" checkout -q --detach "$want" || die "cannot check out $want in $src"
     fi
     head=$(git -C "$src" rev-parse HEAD 2>/dev/null) || die "cannot read HEAD in $src"
     [[ $head == "$want" ]] || die "$src is at $head, expected $want for $ref"

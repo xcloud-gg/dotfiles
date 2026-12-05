@@ -67,8 +67,8 @@ grep -q 'local or ignored changes' install.sh \
   && ok "installer rejects dirty source" || bad "installer accepts dirty source"
 grep -q 'cannot fast-forward $src to origin/$ref' install.sh \
   && ok "installer aborts on stale source" || bad "installer ignores fast-forward failure"
-grep -q 'rev-parse "$target^{commit}"' install.sh \
-  && grep -q 'is not published in \$REPO' install.sh \
+grep -q 'fetch -q origin "$ref"' install.sh \
+  && grep -q 'FETCH_HEAD\^{commit}' install.sh \
   && ok "installer resolves the published revision" || bad "installer trusts local refs"
 grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-unlock \
   && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
@@ -89,11 +89,14 @@ if command -v chezmoi >/dev/null 2>&1; then
   mkdir -p "$isrc/src/dot_config/hypr/dms" "$isrc/src/dot_config/opencode" "$ihome"
   printf 'generated\n' > "$isrc/src/dot_config/hypr/dms/colors.lua"
   printf '{}\n' > "$isrc/src/dot_config/opencode/service.json"
-  chezmoi --source "$isrc/src" --destination "$ihome" apply >/dev/null 2>&1
-  if [[ -e $ihome/.config/hypr/dms/colors.lua || -e $ihome/.config/opencode/service.json ]]; then
+  if ! chezmoi --source "$isrc/src" --destination "$ihome" apply >/dev/null 2>&1; then
+    bad "staged apply failed"
+  elif [[ ! -f $ihome/.bashrc ]]; then
+    bad "staged apply deployed no managed file"
+  elif [[ -e $ihome/.config/hypr/dms/colors.lua || -e $ihome/.config/opencode/service.json ]]; then
     bad "ignored source file reached the destination"
   else
-    ok "ignored source files stay undeployed"
+    ok "staged apply deploys managed files and skips ignored ones"
   fi
   rm -rf "$isrc"
 fi
@@ -154,6 +157,30 @@ if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; R
   bad "installer accepts unpublished branch"
 else
   ok "installer rejects unpublished branch"
+fi
+
+# Published tag is accepted; a local tag that shadows it is rejected.
+git -C "$fixture/clean" checkout -q main
+git -C "$fixture/clean" branch -q -D release
+git -C "$fixture/seed" tag release
+git -C "$fixture/seed" push -q origin release
+git -C "$fixture/clean" fetch -q origin release
+if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; REPO="$fixture/remote.git" prepare_source "$fixture/clean" release) >/dev/null 2>&1; then
+  ok "installer accepts published tag"
+else
+  bad "installer rejects published tag"
+fi
+
+git -C "$fixture/clean" checkout -q main
+git -C "$fixture/clean" commit -q --allow-empty -m tag-shadow
+git -C "$fixture/clean" tag -f release HEAD >/dev/null
+if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; REPO="$fixture/remote.git" prepare_source "$fixture/clean" release) >/dev/null 2>&1; then
+  remote_tag=$(git -C "$fixture/seed" rev-parse 'release^{commit}')
+  [[ $(git -C "$fixture/clean" rev-parse HEAD) == "$remote_tag" ]] \
+    && ok "installer uses the published tag, not a local shadow" \
+    || bad "installer applied a shadowing local tag"
+else
+  bad "installer rejects a published tag shadowed locally"
 fi
 
 # 6. Nothing that must stay private is tracked.
