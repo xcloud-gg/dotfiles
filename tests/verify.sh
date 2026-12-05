@@ -95,26 +95,34 @@ if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target
 else
   ok "pave.sh rejects --minutes with --duration always"
 fi
-timed_frag_ok() {  # TAG — exactly one rule, with NOTAFTER and a valid parse
-  local frag="/tmp/opencode/pave-$1.sudoers" rules
+timed_frag_ok() {  # TAG LO HI — one rule, NOTAFTER, requested expiry minute, valid parse
+  local frag="/tmp/opencode/pave-$1.sudoers" rules dl
   [[ -f $frag ]] || return 1
   rules=$(grep -vE '^[[:space:]]*(#|$)' "$frag") || return 1
   [[ $(printf '%s\n' "$rules" | grep -c .) -eq 1 ]] || return 1
   grep -qE '^[^#]*NOTAFTER=[0-9]{14}Z NOPASSWD: /usr/bin/id$' <<<"$rules" || return 1
+  dl=$(grep -oE 'NOTAFTER=[0-9]{14}Z' <<<"$rules" | cut -d= -f2) || return 1
+  [[ ${dl:0:12} == "$2" || ${dl:0:12} == "$3" ]] || return 1
   /usr/sbin/visudo -c -f "$frag" >/dev/null 2>&1
 }
 rm -f /tmp/opencode/pave-oncetest.sudoers /tmp/opencode/pave-timedtest.sudoers
-if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration once --tag oncetest >/dev/null 2>&1 \
-  && timed_frag_ok oncetest; then
-  ok "pave.sh once fragment has one NOTAFTER rule"
+lo=$(date -u -d '+10 min' +%Y%m%d%H%M)
+if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration once --tag oncetest >/dev/null 2>&1; then
+  hi=$(date -u -d '+10 min' +%Y%m%d%H%M)
+  timed_frag_ok oncetest "$lo" "$hi" \
+    && ok "pave.sh once fragment has the requested NOTAFTER rule" \
+    || bad "pave.sh once fragment is wrong"
 else
-  bad "pave.sh once fragment is missing or unvalidated"
+  bad "pave.sh failed to generate a once fragment"
 fi
-if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration time --minutes 5 --tag timedtest >/dev/null 2>&1 \
-  && timed_frag_ok timedtest; then
-  ok "pave.sh timed fragment has one NOTAFTER rule"
+lo=$(date -u -d '+5 min' +%Y%m%d%H%M)
+if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration time --minutes 5 --tag timedtest >/dev/null 2>&1; then
+  hi=$(date -u -d '+5 min' +%Y%m%d%H%M)
+  timed_frag_ok timedtest "$lo" "$hi" \
+    && ok "pave.sh timed fragment has the requested NOTAFTER rule" \
+    || bad "pave.sh timed fragment is wrong"
 else
-  bad "pave.sh timed fragment is missing or unvalidated"
+  bad "pave.sh failed to generate a timed fragment"
 fi
 baduser=$'xcloud\nALL ALL=(ALL) NOPASSWD: ALL'
 rm -f /tmp/opencode/pave-inject.sudoers
@@ -126,6 +134,24 @@ fi
 [[ ! -e /tmp/opencode/pave-inject.sudoers ]] \
   && ok "pave.sh writes no fragment for an invalid user" \
   || bad "pave.sh wrote a fragment for an invalid user"
+if [[ $(id -u) -ne 0 ]]; then
+  if PAVE_USER=$'xcloud\nALL ALL=(ALL) NOPASSWD: ALL' bash dot_config/opencode/skills/pave/executable_pave-unlock 5 >/tmp/opencode/unlock-bad.out 2>&1; then
+    bad "pave-unlock accepts a multiline user"
+  else
+    grep -q 'invalid PAVE_USER' /tmp/opencode/unlock-bad.out \
+      && ok "pave-unlock rejects a multiline user" \
+      || bad "pave-unlock failed for the wrong reason"
+  fi
+  if PAVE_USER=xcloud bash dot_config/opencode/skills/pave/executable_pave-unlock 5 >/tmp/opencode/unlock-good.out 2>&1; then
+    bad "pave-unlock ran as an unprivileged user"
+  else
+    grep -q 'run as root' /tmp/opencode/unlock-good.out \
+      && ok "pave-unlock accepts a valid user name" \
+      || bad "pave-unlock rejects a valid user name"
+  fi
+fi
+grep -q 'invalid PAVE_USER' dot_config/opencode/skills/pave/executable_pave-unlock \
+  && ok "pave-unlock validates PAVE_USER" || bad "pave-unlock lacks PAVE_USER validation"
 grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-unlock \
   && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
 grep -q 'NOTAFTER=$DEADLINE' dot_config/opencode/skills/pave/executable_pave.sh \

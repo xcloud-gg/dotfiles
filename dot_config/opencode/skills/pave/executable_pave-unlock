@@ -15,13 +15,12 @@
 # organisational boundary, not a hard security guarantee.
 set -euo pipefail
 
-[ "$(id -u)" -eq 0 ] || { echo "error: run as root: sudo pave-unlock [minutes | lock]" >&2; exit 1; }
-
 AGENT="${PAVE_USER:-xcloud}"
 FRAG="/etc/sudoers.d/opencode-pave"
 SELF="/usr/local/sbin/pave-unlock"
 
-if [[ "${1:-60}" == "lock" ]]; then
+if [[ "${1:-}" == "lock" ]]; then
+  [ "$(id -u)" -eq 0 ] || { echo "error: run as root: sudo pave-unlock [minutes | lock]" >&2; exit 1; }
   rm -f "$FRAG"
   echo "pave locked: no active full-sudo grant."
   exit 0
@@ -31,6 +30,13 @@ MIN="${1:-60}"
 case "$MIN" in
   *[!0-9]*|"") echo "usage: sudo pave-unlock [minutes | lock]" >&2; exit 2 ;;
 esac
+
+if [[ ! "$AGENT" =~ ^[A-Za-z_][A-Za-z0-9._-]{0,31}$ || "$AGENT" == "ALL" ]]; then
+  echo "error: invalid PAVE_USER account name; no grant installed." >&2
+  exit 2
+fi
+
+[ "$(id -u)" -eq 0 ] || { echo "error: run as root: sudo pave-unlock [minutes | lock]" >&2; exit 1; }
 
 umask 077
 
