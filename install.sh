@@ -47,6 +47,9 @@ prepare_source() {  # SRC REF — verify/update a checkout of this repository
       || die "cannot read git status in $src"
     [[ -z $dirty ]] \
       || die "$src has local or ignored changes; commit/stash them or use a clean clone"
+    if git -C "$src" ls-files -v | grep -qE '^[a-z]|^S '; then
+      die "$src has assume-unchanged/skip-worktree entries; clear them first"
+    fi
     # Fetch exactly the requested ref and use FETCH_HEAD: a local branch or tag
     # with the same name must never shadow what the remote publishes.
     git -C "$src" fetch -q origin "$ref" || die "ref $ref is not published in $REPO"
@@ -63,12 +66,21 @@ prepare_source() {  # SRC REF — verify/update a checkout of this repository
     fi
     head=$(git -C "$src" rev-parse HEAD 2>/dev/null) || die "cannot read HEAD in $src"
     [[ $head == "$want" ]] || die "$src is at $head, expected $want for $ref"
+    # HEAD already matches the published commit; make the working tree match it
+    # too, then export the tree so assume-unchanged content cannot leak in.
+    git -C "$src" reset -q --hard "$want" || die "cannot reset $src to $want"
+    git -C "$src" clean -q -ffdx || die "cannot clean $src"
+    dirty=$(git -C "$src" status --porcelain --untracked-files=all --ignored) \
+      || die "cannot read git status in $src"
+    [[ -z $dirty ]] || die "$src is not clean after reset"
+    PREPARED_COMMIT=$want
   else
     say "cloning xcloud-gg/dotfiles@$ref into $src"
     fetch_repo "$src" "$ref" || die "cannot fetch $REPO@$ref"
     head=$(git -C "$src" rev-parse HEAD 2>/dev/null) || die "cannot read HEAD in $src"
     want=$(git -C "$src" rev-parse "$ref^{commit}" 2>/dev/null) || die "unknown ref $ref in $src"
     [[ $head == "$want" ]] || die "$src is at $head, expected $want for $ref"
+    PREPARED_COMMIT=$want
   fi
 }
 
@@ -91,8 +103,16 @@ dotfiles_mode() {  # chezmoi + this repository for the current user
   fi
   src=$(chezmoi source-path 2>/dev/null || echo "$HOME/.local/share/chezmoi")
   prepare_source "$src" "$ref"
-  say "chezmoi apply"
-  chezmoi init --apply
+  local export_dir
+  export_dir=$(mktemp -d)
+  git -C "$src" archive "$PREPARED_COMMIT" | tar -x -C "$export_dir" \
+    || { rm -rf "$export_dir"; die "cannot export verified source"; }
+  say "chezmoi apply (verified ${PREPARED_COMMIT:0:12})"
+  if ! chezmoi --source "$export_dir" apply; then
+    rm -rf "$export_dir"
+    die "chezmoi apply failed"
+  fi
+  rm -rf "$export_dir"
   if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v dms &>/dev/null && [[ -x $HOME/.local/bin/xcloud-dots ]]; then
     say "pinning the green theme"
     "$HOME/.local/bin/xcloud-dots" theme green || say "theme step failed; run xcloud-dots theme green"

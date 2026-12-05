@@ -70,6 +70,10 @@ grep -q 'cannot fast-forward $src to origin/$ref' install.sh \
 grep -q 'fetch -q origin "$ref"' install.sh \
   && grep -q 'FETCH_HEAD\^{commit}' install.sh \
   && ok "installer resolves the published revision" || bad "installer trusts local refs"
+grep -q 'git -C "$src" archive "$PREPARED_COMMIT"' install.sh \
+  && grep -q 'ls-files -v' install.sh \
+  && ok "installer exports the verified commit and rejects hidden index flags" \
+  || bad "installer applies the working tree"
 grep -q 'NOTAFTER=${DEADLINE}' dot_config/opencode/skills/pave/executable_pave-unlock \
   && ok "pave-unlock enforces NOTAFTER" || bad "pave-unlock has no sudo deadline"
 grep -q 'NOTAFTER=$DEADLINE' dot_config/opencode/skills/pave/executable_pave.sh \
@@ -86,10 +90,15 @@ grep -q '^\.config/opencode/service\.json' .chezmoiignore \
 if command -v chezmoi >/dev/null 2>&1; then
   isrc=$(mktemp -d) ihome="$isrc/home"
   cp -a . "$isrc/src"
-  mkdir -p "$isrc/src/dot_config/hypr/dms" "$isrc/src/dot_config/opencode" "$ihome"
+  mkdir -p "$isrc/src/dot_config/hypr/dms" "$isrc/src/dot_config/opencode" \
+    "$ihome/.config/chezmoi" "$ihome/.local/share" "$ihome/.cache"
   printf 'generated\n' > "$isrc/src/dot_config/hypr/dms/colors.lua"
   printf '{}\n' > "$isrc/src/dot_config/opencode/service.json"
-  if ! chezmoi --source "$isrc/src" --destination "$ihome" apply >/dev/null 2>&1; then
+  real_state="${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi/chezmoistate.boltdb"
+  state_before=$(sha256sum "$real_state" 2>/dev/null | cut -d' ' -f1)
+  if ! env HOME="$ihome" XDG_CONFIG_HOME="$ihome/.config" \
+      XDG_DATA_HOME="$ihome/.local/share" XDG_CACHE_HOME="$ihome/.cache" \
+      chezmoi --source "$isrc/src" --destination "$ihome" apply >/dev/null 2>&1; then
     bad "staged apply failed"
   elif [[ ! -f $ihome/.bashrc ]]; then
     bad "staged apply deployed no managed file"
@@ -98,6 +107,10 @@ if command -v chezmoi >/dev/null 2>&1; then
   else
     ok "staged apply deploys managed files and skips ignored ones"
   fi
+  state_after=$(sha256sum "$real_state" 2>/dev/null | cut -d' ' -f1)
+  [[ $state_before == "$state_after" ]] \
+    && ok "staged apply leaves operator state untouched" \
+    || bad "staged apply wrote operator chezmoi state"
   rm -rf "$isrc"
 fi
 
@@ -151,6 +164,16 @@ fi
 
 git -C "$fixture/clean" reset -q --hard origin/main
 rm -f "$fixture/clean/ignored.txt"
+printf 'hidden edit\n' >> "$fixture/clean/file"
+git -C "$fixture/clean" update-index --assume-unchanged file
+if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; REPO="$fixture/remote.git" prepare_source "$fixture/clean" main) >/dev/null 2>&1; then
+  bad "installer accepts assume-unchanged edits"
+else
+  ok "installer rejects assume-unchanged edits"
+fi
+git -C "$fixture/clean" update-index --no-assume-unchanged file
+git -C "$fixture/clean" reset -q --hard origin/main
+
 git -C "$fixture/clean" checkout -q -b release
 git -C "$fixture/clean" commit -q --allow-empty -m unpublished-release
 if (XCLOUD_DOTFILES_NO_MAIN=1 . ./install.sh; say() { :; }; die() { exit 1; }; REPO="$fixture/remote.git" prepare_source "$fixture/clean" release) >/dev/null 2>&1; then
