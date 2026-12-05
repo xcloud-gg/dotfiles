@@ -134,6 +134,26 @@ fi
 [[ ! -e /tmp/opencode/pave-inject.sudoers ]] \
   && ok "pave.sh writes no fragment for an invalid user" \
   || bad "pave.sh wrote a fragment for an invalid user"
+rm -f /tmp/opencode/pave-alias.sudoers
+if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target /usr/bin/id --duration once --user ADMINS --tag alias >/dev/null 2>&1; then
+  bad "pave.sh accepts a sudoers alias name"
+else
+  ok "pave.sh rejects a sudoers alias name"
+fi
+[[ ! -e /tmp/opencode/pave-alias.sudoers ]] \
+  && ok "pave.sh writes no fragment for an alias" \
+  || bad "pave.sh wrote a fragment for an alias"
+tmpdir=$(mktemp -d)
+rm -f /tmp/opencode/pave-dirtest.sudoers
+if bash dot_config/opencode/skills/pave/executable_pave.sh --scope file --target "$tmpdir/" --duration once --tag dirtest >/dev/null 2>&1; then
+  bad "pave.sh accepts a directory as a file target"
+else
+  ok "pave.sh rejects a directory as a file target"
+fi
+[[ ! -e /tmp/opencode/pave-dirtest.sudoers ]] \
+  && ok "pave.sh writes no fragment for a directory target" \
+  || bad "pave.sh wrote a fragment for a directory"
+rm -rf "$tmpdir"
 if [[ $(id -u) -ne 0 ]]; then
   if PAVE_USER=$'xcloud\nALL ALL=(ALL) NOPASSWD: ALL' bash dot_config/opencode/skills/pave/executable_pave-unlock 5 >/tmp/opencode/unlock-bad.out 2>&1; then
     bad "pave-unlock accepts a multiline user"
@@ -141,6 +161,13 @@ if [[ $(id -u) -ne 0 ]]; then
     grep -q 'invalid PAVE_USER' /tmp/opencode/unlock-bad.out \
       && ok "pave-unlock rejects a multiline user" \
       || bad "pave-unlock failed for the wrong reason"
+  fi
+  if PAVE_USER=ADMINS bash dot_config/opencode/skills/pave/executable_pave-unlock 5 >/tmp/opencode/unlock-alias.out 2>&1; then
+    bad "pave-unlock accepts a sudoers alias name"
+  else
+    grep -q 'invalid PAVE_USER' /tmp/opencode/unlock-alias.out \
+      && ok "pave-unlock rejects a sudoers alias name" \
+      || bad "pave-unlock failed for the wrong reason on an alias"
   fi
   if PAVE_USER=xcloud bash dot_config/opencode/skills/pave/executable_pave-unlock 5 >/tmp/opencode/unlock-good.out 2>&1; then
     bad "pave-unlock ran as an unprivileged user"

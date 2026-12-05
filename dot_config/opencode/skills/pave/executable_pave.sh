@@ -51,8 +51,8 @@ if [[ $MINUTES_SET -eq 1 ]]; then
   esac
 fi
 if [[ "$TARGET" != /* ]]; then echo "error: --target must be absolute" >&2; exit 2; fi
-if [[ ! "$USER" =~ ^[A-Za-z_][A-Za-z0-9._-]{0,31}$ || "$USER" == "ALL" ]]; then
-  echo "error: --user must be a plain account name" >&2; exit 2
+if [[ ! "$USER" =~ ^[a-z_][a-z0-9._-]{0,31}$ ]]; then
+  echo "error: --user must be a plain lowercase account name (aliases are rejected)" >&2; exit 2
 fi
 if [[ ! "$TARGET" =~ ^/[A-Za-z0-9._/@%+-]+$ ]]; then
   echo "error: --target contains characters that sudoers cannot quote" >&2; exit 2
@@ -78,7 +78,12 @@ if [[ "$SCOPE" == folder ]]; then
   fi
   CMD="$TARGET/*"
 elif [[ "$SCOPE" == file ]]; then
-  if [[ ! -e "$TARGET" ]]; then echo "error: file not found: $TARGET" >&2; exit 2; fi
+  if [[ "$TARGET" == */ ]]; then
+    echo "error: file target must not end with a slash" >&2; exit 2
+  fi
+  if [[ ! -f "$TARGET" ]]; then
+    echo "error: not a regular file: $TARGET (use --scope folder for directories)" >&2; exit 2
+  fi
   if [[ ! -x "$TARGET" ]]; then echo "error: not executable: $TARGET (chmod +x it)" >&2; exit 2; fi
   if ! head -c2 "$TARGET" | grep -q '^#!'; then
     echo "WARNING: $TARGET has no shebang; ensure it can be run as a command." >&2
