@@ -16,20 +16,24 @@ executor is DeepSeek, so every option below is orthogonal).
 
 | Task / checkpoint | subagent `model` override |
 | --- | --- |
-| Architecture, design, irreversible forks | `google/gemini-4-neon#xhigh` |
+| Architecture, design, irreversible forks | `ollama-cloud/kimi-k3.1-pro#high` |
 | Code review, correctness, security, debugging | `ollama-cloud/kimi-k3.1-pro#high` |
 | Data / SQL / migrations | `ollama-cloud/kimi-k3.1-pro#high` |
-| Research, docs, long context | `google/gemini-4-neon#high` |
+| Research, docs, long context | `ollama-cloud/kimi-k3.1-pro#high` |
 | Cheap second opinion / panel filler | `ollama-cloud/kimi-k3.1-pro#high` |
 
-Every route above answered a real request on 2026-12-06. The original
-routes, and how to restore them once the workspace has credits, are in
-`references/routing-table.md`.
+Every seat above is `ollama-cloud/kimi-k3.1-pro#high`, which answered real advisor
+requests on 2026-12-06. `google/gemini-4-neon` passed a one-line request that day
+but failed two real advisor requests with "Requests ending with a model turn are
+not supported", so it is not an advisor seat. The original routes, and how to
+restore them once the workspace has credits, are in `references/routing-table.md`.
 
 Launch with
 `subagent({ agent: "advisor", model: "<tabled model>", description, prompt })`.
-For a panel, run two `advisor` children with models from different vendors. Only
-the primary session agent consults; subagents never call `advisor`.
+For a panel, run two `advisor` children with models from different vendors. When
+every working seat is one vendor, report "two-vendor panel unavailable" instead of
+launching two seats from the same vendor. Only the primary session agent
+consults; subagents never call `advisor`.
 `references/routing-table.md` lists the matching cheap executor tier and the
 escalation ladder.
 

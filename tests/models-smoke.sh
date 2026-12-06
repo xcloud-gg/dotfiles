@@ -25,7 +25,7 @@ routes=$({
   grep -hE '^model:' dot_config/opencode/agents/*.md | sed 's/^model: //'
   grep -oE '"model": "[^"]+"' dot_config/opencode/opencode.jsonc | sed -E 's/"model": "(.*)"/\1/'
   sed -n '/^## Active routes/,/^## Preferred routes/p' "$table" \
-    | grep -oE '`[a-z-]+/[A-Za-z0-9._:-]+(#[a-z]+)?`' | tr -d '`'
+    | grep -E '^\|' | grep -oE '`[a-z-]+/[A-Za-z0-9._:-]+(#[a-z]+)?`' | tr -d '`'
 } | grep -vxF "$image_pins" | sort -u)
 
 work=$(mktemp -d /tmp/opencode/model-smoke.XXXXXX)
