@@ -150,8 +150,9 @@ grep -q 'GIT_NO_REPLACE_OBJECTS=1' dot_local/bin/executable_xcloud-dots \
   && grep -q "has local changes; use 'xcloud-dots apply'" dot_local/bin/executable_xcloud-dots \
   && grep -q 'fetch -q origin refs/heads/main' dot_local/bin/executable_xcloud-dots \
   && grep -q 'deploy_verified "$UPDATE_REPO" "$UPDATE_COMMIT"' dot_local/bin/executable_xcloud-dots \
+  && grep -q 'deploy_local "$UPDATE_SRC" "$UPDATE_COMMIT"' dot_local/bin/executable_xcloud-dots \
   && ok "update refuses dirty source and deploys a fresh clone" \
-  || bad "update can apply unpublished changes"
+  || bad "update can apply dirty changes"
 grep -q 'pin_theme "$deploy_dir"' install.sh \
   && ! grep -q '\$HOME/.local/bin/xcloud-dots" theme green' install.sh \
   && ok "installer themes from the verified checkout" \
@@ -454,10 +455,11 @@ else
   bad "installer rejects a published tag shadowed locally"
 fi
 
-# xcloud-dots update verification: clean matches origin; dirty and ahead fail.
+# xcloud-dots update verification: clean matches origin; dirty fails; clean
+# local commits ahead deploy; divergent histories fail.
 git -C "$fixture/clean" checkout -q main
 git -C "$fixture/clean" reset -q --hard origin/main
-if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; XCLOUD_DOTFILES_REPO="$fixture/remote.git" prepare_update "$fixture/clean"; [[ $UPDATE_COMMIT == $(git -C "$fixture/seed" rev-parse main) ]]) >/dev/null 2>&1; then
+if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; XCLOUD_DOTFILES_REPO="$fixture/remote.git" prepare_update "$fixture/clean"; [[ $UPDATE_COMMIT == $(git -C "$fixture/seed" rev-parse main) && $UPDATE_LOCAL == 0 ]]) >/dev/null 2>&1; then
   ok "update accepts clean source at origin/main"
 else
   bad "update rejects clean source at origin/main"
@@ -472,11 +474,23 @@ fi
 
 git -C "$fixture/clean" reset -q --hard origin/main
 git -C "$fixture/clean" commit -q --allow-empty -m ahead
-if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; XCLOUD_DOTFILES_REPO="$fixture/remote.git" prepare_update "$fixture/clean") >/dev/null 2>&1; then
-  bad "update accepts source ahead of origin"
+if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; XCLOUD_DOTFILES_REPO="$fixture/remote.git" prepare_update "$fixture/clean"; [[ $UPDATE_COMMIT == $(git -C "$fixture/clean" rev-parse HEAD) && $UPDATE_LOCAL == 1 ]]) >/dev/null 2>&1; then
+  ok "update deploys clean local commits ahead of origin"
 else
-  ok "update rejects source ahead of origin"
+  bad "update rejects clean local commits ahead of origin"
 fi
+git -C "$fixture/clean" reset -q --hard origin/main
+
+# Divergent local and remote histories must still fail.
+git -C "$fixture/clean" commit -q --allow-empty -m local-only
+git -C "$fixture/seed" commit -q --allow-empty -m remote-only
+git -C "$fixture/seed" push -q origin main
+if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; XCLOUD_DOTFILES_REPO="$fixture/remote.git" prepare_update "$fixture/clean") >/dev/null 2>&1; then
+  bad "update accepts divergent source"
+else
+  ok "update rejects divergent source"
+fi
+git -C "$fixture/clean" fetch -q origin
 git -C "$fixture/clean" reset -q --hard origin/main
 
 # Deploy must come from a fresh clone at the verified commit, not the source.
@@ -497,6 +511,18 @@ if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; export MARKE
     || bad "update deployed different bytes"
 else
   bad "update deploy failed for a verified commit"
+fi
+
+# Local commits ahead deploy from a fresh clone of the clean local source.
+local_head=$(git -C "$fixture/clean" rev-parse HEAD)
+local_hash=$(git -C "$fixture/clean" show HEAD:install.sh | sha256sum | cut -d' ' -f1)
+if (XCLOUD_DOTS_NO_MAIN=1 . ./dot_local/bin/executable_xcloud-dots; export MARKER="$marker"; PATH="$fakebin:$PATH" deploy_local "$fixture/clean" "$local_head") >/dev/null 2>&1; then
+  read -r mcommit mhash < "$marker"
+  [[ $mcommit == "$local_head" && $mhash == "$local_hash" ]] \
+    && ok "update deploys a fresh clone of clean local commits" \
+    || bad "update deployed different local bytes"
+else
+  bad "update deploy failed for a clean local commit"
 fi
 
 # If upstream moves after verification, deploy must abort rather than take B.

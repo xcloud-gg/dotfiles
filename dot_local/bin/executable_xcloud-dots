@@ -2,7 +2,7 @@
 # xcloud-dots — manage this machine's Hyprland/DMS dotfiles and green theme.
 #
 #   xcloud-dots apply            apply the chezmoi source to $HOME
-#   xcloud-dots update           git pull the source, then apply
+#   xcloud-dots update           fetch origin/main, then apply (clean local commits included)
 #   xcloud-dots theme [status]   show the active theme settings
 #   xcloud-dots theme green      pin the palette to #00FF00 (seed color)
 #   xcloud-dots theme #RRGGBB    pin the palette to another seed color
@@ -109,7 +109,7 @@ edit_binds() {
 
 apply_dots() { need chezmoi; chezmoi apply; }
 
-prepare_update() {  # [SRC] — verify the source is clean and at published main
+prepare_update() {  # [SRC] — verify a clean source at, behind, or ahead of main
   local src=${1:-} origin dirty want head expected
   expected=${XCLOUD_DOTFILES_REPO:-https://github.com/xcloud-gg/dotfiles.git}
   [[ -n $src ]] || src=$(chezmoi source-path) || die "chezmoi source not found"
@@ -126,14 +126,22 @@ prepare_update() {  # [SRC] — verify the source is clean and at published main
   git -C "$src" fetch -q origin refs/heads/main || die "cannot fetch origin/main"
   want=$(git -C "$src" rev-parse "FETCH_HEAD^{commit}") || die "cannot resolve origin/main"
   git -C "$src" checkout -q main || die "cannot check out main"
-  git -C "$src" merge -q --ff-only "$want" \
-    || die "cannot fast-forward; local commits exist (push or reset them)"
   head=$(git -C "$src" rev-parse HEAD) || die "cannot read HEAD"
-  [[ $head == "$want" ]] || die "source is at $head, expected $want"
-  git -C "$src" reset -q --hard "$want" || die "cannot reset source"
+  UPDATE_LOCAL=0
+  if [[ $head == "$want" ]]; then
+    UPDATE_COMMIT=$want
+  elif git -C "$src" merge-base --is-ancestor "$want" "$head"; then
+    # Clean local commits on top of the published main are deployed as-is.
+    UPDATE_LOCAL=1
+    UPDATE_COMMIT=$head
+  elif git -C "$src" merge-base --is-ancestor "$head" "$want"; then
+    git -C "$src" merge -q --ff-only "$want" || die "cannot fast-forward to origin/main"
+    UPDATE_COMMIT=$want
+  else
+    die "local main and origin/main diverged; rebase or reset them"
+  fi
   UPDATE_SRC=$src
   UPDATE_REPO=$expected
-  UPDATE_COMMIT=$want
 }
 
 deploy_verified() {  # REPO COMMIT — apply a fresh checkout of exactly COMMIT
@@ -158,12 +166,35 @@ deploy_verified() {  # REPO COMMIT — apply a fresh checkout of exactly COMMIT
   rm -rf "$dir"
 }
 
+deploy_local() {  # SRC COMMIT — apply a fresh clone of a clean local source
+  local src=$1 commit=$2 dir
+  dir=$(mktemp -d)
+  if ! git clone -q "$src" "$dir"; then
+    rm -rf "$dir"; die "cannot clone $src for deployment"
+  fi
+  if ! git -C "$dir" cat-file -e "$commit^{commit}" 2>/dev/null; then
+    rm -rf "$dir"; die "local source does not contain $commit"
+  fi
+  if ! git -C "$dir" checkout -q --detach "$commit"; then
+    rm -rf "$dir"; die "cannot check out $commit"
+  fi
+  if ! chezmoi --source "$dir" apply; then
+    rm -rf "$dir"; die "chezmoi apply failed"
+  fi
+  rm -rf "$dir"
+}
+
 update_dots() {
   need git
   need chezmoi
   prepare_update
-  say "deploying verified ${UPDATE_COMMIT:0:12}"
-  deploy_verified "$UPDATE_REPO" "$UPDATE_COMMIT"
+  if [[ ${UPDATE_LOCAL:-0} == 1 ]]; then
+    say "deploying local ${UPDATE_COMMIT:0:12} (ahead of origin/main)"
+    deploy_local "$UPDATE_SRC" "$UPDATE_COMMIT"
+  else
+    say "deploying verified ${UPDATE_COMMIT:0:12}"
+    deploy_verified "$UPDATE_REPO" "$UPDATE_COMMIT"
+  fi
   say "updated to ${UPDATE_COMMIT:0:12}"
 }
 

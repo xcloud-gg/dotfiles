@@ -66,7 +66,7 @@ managed elsewhere).
 
 ```sh
 xcloud-dots apply              # apply the chezmoi source (including local edits)
-xcloud-dots update             # fetch origin/main, refuse dirty/ahead, then apply
+xcloud-dots update             # fetch origin/main, then apply (clean local commits included)
 xcloud-dots theme green        # pin #00FF00 (scheme-vibrant, spec 2025)
 xcloud-dots theme wallpaper    # clear the seed and follow the wallpaper
 xcloud-dots theme '#22CC88'    # any seed color
