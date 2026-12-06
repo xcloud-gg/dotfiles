@@ -32,8 +32,9 @@ type RendererLike = {
 // - A command runs only when it starts the prompt, so text already typed is
 //   kept and becomes the command's focus argument.
 // - The result is read back before the toast says the command is in place.
-// - The palette does not open over a dialog (checked with the rename-session
-//   dialog on 2.4.5), so the prompt is what has focus after a palette choice.
+// - Ctrl+P does not open the palette over a dialog (checked on 2.4.5 with the
+//   rename-session, session-list and model-list dialogs, all of which have a
+//   text field), so the prompt is what has focus after a palette choice.
 //   If other code runs one of these commands while a different text field has
 //   focus, the text goes to that field instead. Nothing is sent either way.
 function putCommandInPrompt(context: unknown, command: string): boolean {
