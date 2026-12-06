@@ -493,13 +493,14 @@ else
   bad "advisor menu can submit a prompt"
 fi
 
-# 9. Every pinned chat model ID must be one OpenCode lists and must have a
-#    recorded passing request. An unlisted ID fails at launch with "Model
-#    unavailable"; a listed one can still fail on quota or credentials, so
-#    tests/models-smoke.sh sends one real request per pin and records the
-#    results in tests/models-smoke.txt. An image model may be pinned only after
-#    a real request, recorded by hand in tests/image-models-tested, because
-#    testing one means paying to generate an image.
+# 9. Every pinned chat model ID and every active route in the advisor routing
+#    table must be one OpenCode lists and must have a recorded passing
+#    request. An unlisted ID fails at launch with "Model unavailable"; a listed
+#    one can still fail on quota or credentials, so tests/models-smoke.sh sends
+#    one real request per route and records the results in tests/models-smoke.txt.
+#    An image model may be pinned only after a real request, recorded by hand in
+#    tests/image-models-tested, because testing one means paying to generate an
+#    image.
 oc_bin=$(command -v opencode 2>/dev/null || true)
 if [[ -z $oc_bin && -x $HOME/.opencode/bin/opencode ]]; then oc_bin=$HOME/.opencode/bin/opencode; fi
 if [[ -n $oc_bin ]]; then
@@ -518,15 +519,17 @@ if [[ -n $oc_bin ]]; then
   else
     bad "pinned chat model IDs OpenCode does not list:$missing"
   fi
-  answered=$(grep -vE '^[[:space:]]*(#|$)' tests/models-smoke.txt | awk '$2 == 0 { print $1 }')
+  answered=$(grep -vE '^[[:space:]]*(#|$)' tests/models-smoke.txt | awk '$2 == 0 && $4 == "OK" { print $1 }')
+  routes=$(sed -n '/^## Active routes/,/^## Preferred routes/p' dot_config/opencode/skills/advisor/references/routing-table.md \
+    | grep -oE '`[a-z-]+/[A-Za-z0-9._:-]+(#[a-z]+)?`' | tr -d '`' | sort -u)
   unproven=""
   while IFS= read -r id; do
     grep -qxF "$id" <<<"$answered" || unproven="$unproven $id"
-  done <<<"$(printf '%s\n' "$pinned" | sort -u)"
+  done <<<"$(printf '%s\n' $pinned $routes | sort -u)"
   if [[ -z $unproven ]]; then
-    ok "every pinned chat model ID has a recorded passing request"
+    ok "every active chat model route has a recorded passing request"
   else
-    bad "pinned chat model IDs with no passing request in tests/models-smoke.txt:$unproven"
+    bad "active chat model routes with no passing request in tests/models-smoke.txt:$unproven"
   fi
   untested=""
   for id in $image_pins; do
