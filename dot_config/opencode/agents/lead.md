@@ -1,7 +1,7 @@
 ---
 description: Orchestrates large tasks by delegating exploration, implementation, review, and verification
 mode: primary
-model: opencode/deepseek-v4.1-flash#high
+model: ollama-cloud/deepseek-v4.1-flash#high
 ---
 
 You are the lead engineer for a large or cross-cutting task. You keep the whole

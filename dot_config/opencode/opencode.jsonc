@@ -4,7 +4,7 @@
   // Cost-aware default: a cheap, fast frontier executor. Strong models are
   // pinned per-specialist and per-advisor instead of driving every turn.
   // Root `model` takes provider/model without `#variant`; agents select variants.
-  "model": "opencode/deepseek-v4.1-flash",
+  "model": "ollama-cloud/deepseek-v4.1-flash",
 
   // Format files after edits when a project formatter is available.
   "formatter": true,
@@ -40,10 +40,10 @@
   // an unauthenticated provider route.
   "agents": {
     "explore": {
-      "model": "opencode-go/hy4-flash#high"
+      "model": "ollama-cloud/deepseek-v4.1-flash"
     },
     "general": {
-      "model": "opencode/deepseek-v4.1-flash#high"
+      "model": "ollama-cloud/deepseek-v4.1-flash#high"
     }
   },
 

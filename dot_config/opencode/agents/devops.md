@@ -1,7 +1,7 @@
 ---
 description: Handles CI, containers, infrastructure, and deployment with rollback plans
 mode: subagent
-model: opencode/claude-sonnet-5-5#high
+model: ollama-cloud/kimi-k3.1-pro#high
 permissions:
   - action: subagent
     resource: "*"

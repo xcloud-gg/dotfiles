@@ -1,7 +1,7 @@
 ---
 description: Finds root causes of bugs with reproduction, evidence, and a minimal verified fix
 mode: subagent
-model: opencode/gpt-6.2-sol#high
+model: ollama-cloud/kimi-k3.1-pro#high
 permissions:
   - action: subagent
     resource: "*"

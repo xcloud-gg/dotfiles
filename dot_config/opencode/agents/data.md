@@ -1,7 +1,7 @@
 ---
 description: Handles SQL, schemas, migrations, queries, and data analysis safely
 mode: subagent
-model: opencode/gpt-6.2-sol#high
+model: ollama-cloud/kimi-k3.1-pro#high
 permissions:
   - action: subagent
     resource: "*"

@@ -1,54 +1,81 @@
 # Cost-aware routing table
 
 Principle: run the **cheap, fast executor** in the main loop; spend on the
-**best-fit model only as a specialist or advisor** at decision points. All
-executors below scored 7/7 on the 7-task coding battery (see
-`/tmp/opencode/eval_models.py`), so correctness is not the differentiator —
-price, latency, and context are.
+**best-fit model only as a specialist or advisor** at decision points.
 
-## Executor tier (the main loop)
+## Active routes (smoke-tested 2026-12-06)
 
-| Role | Model | $ in/out per MTok | Why |
-| --- | --- | --- | --- |
-| `build` / `plan` / default | `opencode/deepseek-v4.1-flash` | 0.12 / 0.48 | 7/7, fast, 200k ctx |
-| zero-cost fallback | `opencode/deepseek-v4.1-flash-free` | 0 / 0 | 7/7, rate-limited |
-| `explore` (search only) | `opencode-go/hy4-flash#high` | 0.07 / 0.281 | 7/7, cheapest |
-| `lead` (orchestrator) | `opencode/deepseek-v4.1-flash#high` | 0.12 / 0.48 | delegates; no need for frontier |
-| `general` (background) | `opencode/deepseek-v4.1-flash#high` | 0.12 / 0.48 | 7/7 |
-| `docs` | `opencode/deepseek-v4.1-flash#high` | 0.12 / 0.48 | low-risk writing |
-| `tester` / `refactorer` / `devops` | `opencode/claude-sonnet-5-5#high` | 2 / 10 | 7/7, ~2s, good tool loops |
-| `debugger` / `data` | `opencode/gpt-6.2-sol#high` | 2 / 10 | 7/7, strong reasoning at low cost |
-| `frontend` | `opencode/claude-sonnet-5-5#high` | 2 / 10 | fast, good UI code |
-| `architect` | `opencode/claude-fable-5-2#high` | 8 / 40 | design quality matters most |
-| `reviewer` / `security` | `opencode/gpt-6.2-astra#high` | 8 / 40 | adversarial, orthogonal |
+Every model ID below answered one real request on 2026-12-06
+(`opencode run -m <id> "Reply with exactly the word OK"`). The paid
+`opencode/*` and `opencode-go/*` IDs this table used before are not enabled for
+this workspace, so any ID missing from `opencode models` fails with
+`Model unavailable`.
 
-## Advisor seat by task (the "best suited" model)
+### Executor tier (the main loop)
 
-| Task / checkpoint | subagent `model` override | Why |
-| --- | --- | --- |
-| Architecture, design, irreversible forks | `opencode/claude-fable-5-2#xhigh` | strongest planning |
-| Code review, correctness, security, debugging | `opencode/gpt-6.2-astra#xhigh` | adversarial, orthogonal |
-| Data / SQL / migrations | `opencode/gpt-6.2-astra#xhigh` | correctness |
-| Research, docs, long context | `opencode/gemini-4-neon#high` | long-context + docs |
-| Cheap second opinion / panel filler | `opencode/kimi-k3.1-pro#high` | 7/7 at $2/$10 |
+| Role | Model |
+| --- | --- |
+| `build` / `plan` / default | `ollama-cloud/deepseek-v4.1-flash` |
+| zero-cost fallback (rate-limited) | `opencode/deepseek-v4.1-flash-free` |
+| `explore` (search only) | `ollama-cloud/deepseek-v4.1-flash` |
+| `lead` / `general` (background) | `ollama-cloud/deepseek-v4.1-flash#high` |
+| `docs` | `ollama-cloud/deepseek-v4.1-flash#high` |
+| `tester` / `refactorer` / `devops` / `frontend` | `ollama-cloud/kimi-k3.1-pro#high` |
+| `debugger` / `data` | `ollama-cloud/kimi-k3.1-pro#high` |
+| `architect` | `google/gemini-4-neon#xhigh` |
+| `reviewer` / `security` | `ollama-cloud/kimi-k3.1-pro#high` |
+| `researcher` | `google/gemini-4-neon#high` |
+
+### Advisor seat by task (the "best suited" model)
+
+| Task / checkpoint | subagent `model` override |
+| --- | --- |
+| Architecture, design, irreversible forks | `google/gemini-4-neon#xhigh` |
+| Code review, correctness, security, debugging | `ollama-cloud/kimi-k3.1-pro#high` |
+| Data / SQL / migrations | `ollama-cloud/kimi-k3.1-pro#high` |
+| Research, docs, long context | `google/gemini-4-neon#high` |
+| Cheap second opinion / panel filler | `ollama-cloud/kimi-k3.1-pro#high` |
 
 Rule: never pick an advisor from the **executor's own vendor**. The default
-executor is DeepSeek, so every seat above is orthogonal.
+executor is DeepSeek, so every seat above is orthogonal. If a seat's model fails
+at launch, report that seat as unavailable; do not silently reroute it to
+another vendor.
+
+## Preferred routes (restore when funded)
+
+These are the original routes. `opencode/*` needs credits on the OpenCode
+Console workspace and `opencode-go/*` needs unused OpenCode Go quota. Re-run
+the smoke test before restoring any of them.
+
+| Role | Preferred model |
+| --- | --- |
+| `build` / `plan` / default | `opencode/deepseek-v4.1-flash` |
+| `explore` | `opencode-go/hy4-flash#high` |
+| `lead` / `general` / `docs` | `opencode/deepseek-v4.1-flash#high` |
+| `tester` / `refactorer` / `devops` / `frontend` | `opencode/claude-sonnet-5-5#high` |
+| `debugger` / `data` | `opencode/gpt-6.2-sol#high` |
+| `architect` | `opencode/claude-fable-5-2#high` |
+| `reviewer` / `security` | `opencode/gpt-6.2-astra#high` |
+| Architecture seat | `opencode/claude-fable-5-2#xhigh` |
+| Review, security and data seats | `opencode/gpt-6.2-astra#xhigh` |
+
+`gemini-4-neon` and `kimi-k3.1-pro` keep their model; only the provider changed.
 
 ## Escalation ladder
 
 1. Stay on the cheap executor while it is converging.
 2. Same bug after **2 distinct fix attempts** -> consult the task's advisor, or
-   switch the session model to `gpt-6.2-sol#high` / `claude-sonnet-5-5#high`.
+   switch the session model to `ollama-cloud/kimi-k3.1-pro#high`.
 3. High-stakes change (migration, auth, crypto, permission boundary, public
    contract, 3+ modules) -> consult the mapped advisor **before** edits and a
    fresh one **after** (V3+ `PLAN` / `DONE`).
 4. Irreversible or ambiguous fork -> `advisor` panel: two `advisor` children with
-   model overrides from different vendors (e.g. fable + astra).
+   model overrides from different vendors (for example `gemini-4-neon#xhigh`
+   and `kimi-k3.1-pro#high`).
 
 ## Cost intuition
 
-- DeepSeek V4.1 Flash is ~**66x** cheaper on input and ~**83x** cheaper on output
-  than Fable 5.2 / GPT-6.2 Astra.
+- DeepSeek V4.1 Flash is far cheaper per token than the frontier models the
+  preferred routes name.
 - The expensive models pay off only when they are consulted a couple of times per
   task (the advisor strategy), not as the loop that runs every turn.

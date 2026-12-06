@@ -1,7 +1,7 @@
 ---
 description: Builds and verifies frontend UI with accessibility, responsiveness, and real browser checks
 mode: subagent
-model: opencode/claude-sonnet-5-5#high
+model: ollama-cloud/kimi-k3.1-pro#high
 permissions:
   - action: subagent
     resource: "*"

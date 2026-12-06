@@ -1,7 +1,7 @@
 ---
 description: Designs implementation plans, architecture, and tradeoff analyses without editing code
 mode: subagent
-model: opencode/claude-fable-5-2#high
+model: google/gemini-4-neon#xhigh
 permissions:
   - action: edit
     resource: "*"

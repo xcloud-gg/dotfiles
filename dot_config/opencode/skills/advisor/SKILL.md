@@ -16,11 +16,15 @@ executor is DeepSeek, so every option below is orthogonal).
 
 | Task / checkpoint | subagent `model` override |
 | --- | --- |
-| Architecture, design, irreversible forks | `opencode/claude-fable-5-2#xhigh` |
-| Code review, correctness, security, debugging | `opencode/gpt-6.2-astra#xhigh` |
-| Data / SQL / migrations | `opencode/gpt-6.2-astra#xhigh` |
-| Research, docs, long context | `opencode/gemini-4-neon#high` |
-| Cheap second opinion / panel filler | `opencode/kimi-k3.1-pro#high` |
+| Architecture, design, irreversible forks | `google/gemini-4-neon#xhigh` |
+| Code review, correctness, security, debugging | `ollama-cloud/kimi-k3.1-pro#high` |
+| Data / SQL / migrations | `ollama-cloud/kimi-k3.1-pro#high` |
+| Research, docs, long context | `google/gemini-4-neon#high` |
+| Cheap second opinion / panel filler | `ollama-cloud/kimi-k3.1-pro#high` |
+
+Every route above answered a real request on 2026-12-06. The original
+routes, and how to restore them once the workspace has credits, are in
+`references/routing-table.md`.
 
 Launch with
 `subagent({ agent: "advisor", model: "<tabled model>", description, prompt })`.

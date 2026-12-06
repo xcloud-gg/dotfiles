@@ -1,7 +1,7 @@
 ---
 description: Audits code and configuration for security vulnerabilities and unsafe defaults
 mode: subagent
-model: opencode/gpt-6.2-astra#high
+model: ollama-cloud/kimi-k3.1-pro#high
 permissions:
   - action: edit
     resource: "*"

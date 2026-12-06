@@ -1,7 +1,7 @@
 ---
 description: Reviews changes for correctness, regressions, security, and missing tests
 mode: subagent
-model: opencode/gpt-6.2-astra#high
+model: ollama-cloud/kimi-k3.1-pro#high
 permissions:
   - action: edit
     resource: "*"
