@@ -86,15 +86,17 @@ A final `DONE` check is **always allowed** and never counts against the cap in
 section 2. Edits made after a `DONE` verdict void that verdict, so every further
 round of edits is followed by a fresh `DONE` witness.
 
-When a `DONE` witness returns `ADJUST` or `STOP`:
+When a `DONE` witness returns anything other than `PROCEED`:
 
 1. Check each finding against the code or a command, as in section 4. Report a
    finding that the evidence refutes to the operator instead of "fixing" it.
-2. Fix each finding that holds with the matching specialists: the `tester`
+2. For `INSUFFICIENT_EVIDENCE`, run the checks the witness says it could not
+   make, or supply what it lacked, so the next witness can judge.
+3. Fix each finding that holds with the matching specialists: the `tester`
    subagent writes or repairs tests and runs the narrowest meaningful check, and
    the `devops` subagent handles pipelines, containers, deployment and
    infrastructure changes.
-3. Re-run the full verification suite, then launch a fresh `DONE` witness.
+4. Re-run the full verification suite, then launch a fresh `DONE` witness.
 
 Repeat until the witness returns `PROCEED`, only refuted findings remain, or the
 operator ends the loop. Never make a check pass by weakening it.
