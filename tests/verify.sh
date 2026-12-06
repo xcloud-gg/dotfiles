@@ -475,7 +475,15 @@ else
   ok "opencode auth/state not tracked"
 fi
 
-# 7. The advisor menu fills the prompt and must never submit it.
+# 7. The advisor commands pick a checkpoint and leave every other rule to the
+#    advisor skill, so the two cannot drift apart.
+if grep -qiE 'sessionID|end your turn|routing table|model.? override|byte-identical' dot_config/opencode/commands/advisor/*.md; then
+  bad "advisor commands copy policy that belongs in the advisor skill"
+else
+  ok "advisor commands defer policy to the advisor skill"
+fi
+
+# 8. The advisor menu fills the prompt and must never submit it.
 if grep -q 'insertIntoComposer' dot_config/opencode/plugins/advisor-menu/tui.ts \
   && ! grep -qE 'session\.prompt|\.prompt\(|prompt\.submit|ComposerEdit|type: "submit"' dot_config/opencode/plugins/advisor-menu/tui.ts; then
   ok "advisor menu inserts text without submitting"
@@ -483,29 +491,34 @@ else
   bad "advisor menu can submit a prompt"
 fi
 
-# 8. Every pinned model ID must be one OpenCode lists. An unlisted ID fails at
-#    launch with "Model unavailable". Image models are not listed, so they are
-#    not checked here.
+# 9. Every pinned chat model ID must be one OpenCode lists. An unlisted ID fails
+#    at launch with "Model unavailable". Image models are not in that list and
+#    are not checked: exercising one means paying to generate an image.
 oc_bin=$(command -v opencode 2>/dev/null || true)
 if [[ -z $oc_bin && -x $HOME/.opencode/bin/opencode ]]; then oc_bin=$HOME/.opencode/bin/opencode; fi
 if [[ -n $oc_bin ]]; then
   listed=$("$oc_bin" models 2>/dev/null)
+  image_pins=$(grep -oE '"image_generate": \{ "model": "[^"]+"' dot_config/opencode/opencode.jsonc \
+    | sed -E 's/.*"model": "(.*)"/\1/')
   pinned=$({ grep -hE '^model:' dot_config/opencode/agents/*.md | sed 's/^model: //'
-    grep -oE '"model": "[^"]+"' dot_config/opencode/opencode.jsonc | sed -E 's/"model": "(.*)"/\1/' | grep -v 'gpt-image'; })
+    grep -oE '"model": "[^"]+"' dot_config/opencode/opencode.jsonc | sed -E 's/"model": "(.*)"/\1/'; } | grep -vxF "$image_pins")
   missing=""
   while IFS= read -r id; do
     grep -qxF "${id%%#*}" <<<"$listed" || missing="$missing $id"
   done <<<"$pinned"
   if [[ -z $missing ]]; then
-    ok "every pinned model ID is listed by opencode models"
+    ok "every pinned chat model ID is listed by opencode models"
   else
-    bad "pinned model IDs OpenCode does not list:$missing"
+    bad "pinned chat model IDs OpenCode does not list:$missing"
   fi
+  for id in $image_pins; do
+    printf 'skip image model pin, not tested because a test generates a paid image: %s\n' "$id"
+  done
 else
-  printf 'skip opencode binary not found; pinned model IDs unchecked\n'
+  printf 'skip opencode binary not found; pinned chat model IDs unchecked\n'
 fi
 
-# 9. Live checks (optional).
+# 10. Live checks (optional).
 if command -v dms >/dev/null 2>&1; then
   dms doctor >/dev/null 2>&1 && ok "dms doctor" || bad "dms doctor"
 fi

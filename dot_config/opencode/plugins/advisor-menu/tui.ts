@@ -21,7 +21,11 @@ type RendererLike = {
 // The documented TUI plugin API has no way to fill the prompt, so this uses the
 // renderer's focused editor, which is the composer right after a palette
 // command runs. That is an internal API: it was verified in a live TUI on
-// OpenCode 2.4.5 and is feature-detected on every call.
+// OpenCode 2.4.5 (home screen and inside an open session) and is
+// feature-detected on every call. Two limits follow from using the focused
+// editor: if another text field has focus when the palette closes, the text
+// goes there, and if the prompt already has text, the command is added at the
+// cursor rather than at the start.
 function insertIntoComposer(context: unknown, text: string): boolean {
   const renderer = (context as { renderer?: RendererLike }).renderer
   const target = renderer?.currentFocusedRenderable

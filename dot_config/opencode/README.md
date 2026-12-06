@@ -31,7 +31,7 @@ machine-local password in cleartext, is mode `600`, and is listed in
 | `reviewer` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | Cross-vendor severity-ranked code review |
 | `security` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | Cross-vendor adversarial security audit |
 | `debugger` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | Root-cause debugging with a regression test |
-| `advisor` | subagent | `gpt-6.2-astra#xhigh` (default; per-task `model` override) | Cross-vendor second opinion via `@advisor` |
+| `advisor` | subagent | `ollama-cloud/kimi-k3.1-pro#high` (default; per-task `model` override) | Cross-vendor second opinion via `@advisor` |
 | `tester` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | Focused tests and verification |
 | `refactorer` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | Behavior-preserving refactors |
 | `docs` | subagent | `ollama-cloud/deepseek-v4.1-flash#high` | READMEs, API docs, ADRs, changelogs |
@@ -46,9 +46,11 @@ machine-local password in cleartext, is mode `600`, and is listed in
 
 The default is a cheap, fast executor (`ollama-cloud/deepseek-v4.1-flash`). Stronger models are pinned
 only where they pay off — architecture, adversarial review, and per-task
-advisor seats. Every model ID in the table above answered a real request on
-2026-12-06; the paid `opencode/*` routes stay listed as preferred routes in the
-routing table until the workspace has credits. See
+advisor seats. Every chat model ID in the table above answered a real request
+on 2026-12-06. The image-generation model is not in this table and was not
+tested, because generating an image costs money. The paid `opencode/*` routes
+stay listed as preferred routes in the routing table until the workspace has
+credits. See
 `skills/advisor/references/routing-table.md` for the full executor/advisor table
 and the escalation ladder.
 
