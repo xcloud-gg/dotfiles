@@ -1,7 +1,7 @@
 ---
 description: Writes and repairs tests, then runs the narrowest meaningful verification
 mode: subagent
-model: ollama-cloud/kimi-k3.1-pro#high
+model: opencode/nemotron-3.5-super-vl-free
 permissions:
   - action: subagent
     resource: "*"

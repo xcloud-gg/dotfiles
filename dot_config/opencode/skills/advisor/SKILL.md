@@ -16,17 +16,25 @@ executor is DeepSeek, so every option below is orthogonal).
 
 | Task / checkpoint | subagent `model` override |
 | --- | --- |
-| Architecture, design, irreversible forks | `ollama-cloud/kimi-k3.1-pro#high` |
-| Code review, correctness, security, debugging | `ollama-cloud/kimi-k3.1-pro#high` |
-| Data / SQL / migrations | `ollama-cloud/kimi-k3.1-pro#high` |
-| Research, docs, long context | `ollama-cloud/kimi-k3.1-pro#high` |
-| Cheap second opinion / panel filler | `ollama-cloud/kimi-k3.1-pro#high` |
+| Architecture, design, irreversible forks | `opencode/tinsel-alpha-free` |
+| Code review, correctness, security, debugging | `opencode/nemotron-3.5-super-vl-free` |
+| Data / SQL / migrations | `opencode/nemotron-3.5-super-vl-free` |
+| Research, docs, long context | `opencode/subq-savant-1.4-free` |
+| Cheap second opinion / panel filler | `google/gemini-3-flash-preview` |
 
-Every seat above is `ollama-cloud/kimi-k3.1-pro#high`, which answered real advisor
-requests on 2026-12-06. `google/gemini-4-neon` passed a one-line request that day
-but failed two real advisor requests with "Requests ending with a model turn are
-not supported", so it is not an advisor seat. The original routes, and how to
-restore them once the workspace has credits, are in `references/routing-table.md`.
+`opencode/tinsel-alpha-free` is the default advisor seat: a frontier-class
+reasoning model running at maximum effort with a 1M context window and a 524288
+output limit, so its hidden reasoning budget is large. Use
+`opencode/nemotron-3.5-super-vl-free` for repository work (diffs, infra configs,
+multi-step plans), `opencode/subq-savant-1.4-free` for very large logs and docs
+(4.2M context), and `google/gemini-3-flash-preview` for fast, cheap, or
+multimodal second opinions. All four answered a real request on 2026-12-06.
+
+V2 has no agent-level `max_tokens`; the effective limit is the model catalog
+output limit. Tinsel counts hidden reasoning against that budget, so leave the
+limit unset or at least 32k and never lower it below 32768. The original paid
+routes, and how to restore them once the workspace has credits, are in
+`references/routing-table.md`.
 
 Launch with
 `subagent({ agent: "advisor", model: "<tabled model>", description, prompt })`.

@@ -1,7 +1,7 @@
 ---
 description: Designs implementation plans, architecture, and tradeoff analyses without editing code
 mode: subagent
-model: google/gemini-4-neon#xhigh
+model: opencode/tinsel-alpha-free
 permissions:
   - action: edit
     resource: "*"

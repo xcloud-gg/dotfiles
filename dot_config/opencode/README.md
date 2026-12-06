@@ -25,32 +25,32 @@ machine-local password in cleartext, is mode `600`, and is listed in
 
 | Agent | Mode | Model | Use |
 | --- | --- | --- | --- |
-| `build` | primary | `ollama-cloud/deepseek-v4.1-flash` (default) | Default implementation agent |
-| `lead` | primary | `ollama-cloud/deepseek-v4.1-flash#high` | Orchestrates large tasks and delegates |
-| `plan` | primary | `ollama-cloud/deepseek-v4.1-flash` (default) | Read-only exploration and planning |
-| `architect` | subagent | `google/gemini-4-neon#xhigh` | Design options, tradeoffs, implementation plans |
-| `reviewer` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | Cross-vendor severity-ranked code review |
-| `security` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | Cross-vendor adversarial security audit |
-| `debugger` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | Root-cause debugging with a regression test |
-| `advisor` | subagent | `ollama-cloud/kimi-k3.1-pro#high` (default; per-task `model` override) | Cross-vendor second opinion via `@advisor` |
-| `tester` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | Focused tests and verification |
-| `refactorer` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | Behavior-preserving refactors |
-| `docs` | subagent | `ollama-cloud/deepseek-v4.1-flash#high` | READMEs, API docs, ADRs, changelogs |
-| `frontend` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | UI implementation and browser verification |
-| `data` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | SQL, schemas, migrations, analysis |
-| `devops` | subagent | `ollama-cloud/kimi-k3.1-pro#high` | CI, containers, infrastructure |
-| `researcher` | subagent | `google/gemini-4-neon#high` | Current docs and prior art |
-| `explore` | subagent | `ollama-cloud/deepseek-v4.1-flash` | Fast codebase search and mapping |
-| `general` | subagent | `ollama-cloud/deepseek-v4.1-flash#high` | Multi-step background tasks |
+| `build` | primary | `opencode/deepseek-v4.1-flash-free` (default) | Default implementation agent |
+| `lead` | primary | `opencode/deepseek-v4.1-flash-free` | Orchestrates large tasks and delegates |
+| `plan` | primary | `opencode/deepseek-v4.1-flash-free` (default) | Read-only exploration and planning |
+| `architect` | subagent | `opencode/tinsel-alpha-free` | Design options, tradeoffs, implementation plans |
+| `reviewer` | subagent | `opencode/nemotron-3.5-super-vl-free` | Cross-vendor severity-ranked code review |
+| `security` | subagent | `opencode/nemotron-3.5-super-vl-free` | Cross-vendor adversarial security audit |
+| `debugger` | subagent | `opencode/nemotron-3.5-super-vl-free` | Root-cause debugging with a regression test |
+| `advisor` | subagent | `opencode/tinsel-alpha-free` (default; per-task `model` override) | Cross-vendor second opinion via `@advisor` |
+| `tester` | subagent | `opencode/nemotron-3.5-super-vl-free` | Focused tests and verification |
+| `refactorer` | subagent | `opencode/nemotron-3.5-super-vl-free` | Behavior-preserving refactors |
+| `docs` | subagent | `opencode/deepseek-v4.1-flash-free` | READMEs, API docs, ADRs, changelogs |
+| `frontend` | subagent | `opencode/nemotron-3.5-super-vl-free` | UI implementation and browser verification |
+| `data` | subagent | `opencode/nemotron-3.5-super-vl-free` | SQL, schemas, migrations, analysis |
+| `devops` | subagent | `opencode/nemotron-3.5-super-vl-free` | CI, containers, infrastructure |
+| `researcher` | subagent | `opencode/subq-savant-1.4-free` | Current docs and prior art |
+| `explore` | subagent | `opencode/deepseek-v4.1-flash-free` | Fast codebase search and mapping |
+| `general` | subagent | `opencode/deepseek-v4.1-flash-free` | Multi-step background tasks |
 
 ### Cost-aware routing
 
-The default is a cheap, fast executor (`ollama-cloud/deepseek-v4.1-flash`). Stronger models are pinned
+The default is a cheap, fast executor (`opencode/deepseek-v4.1-flash-free`). Stronger models are pinned
 only where they pay off — architecture, adversarial review, and per-task
 advisor seats. Every chat model ID in the table above answered a real request
 on 2026-12-06. No image-generation model is pinned: testing one costs money,
 and OpenCode picks an image model automatically when none is set. The paid
-`opencode/*` routes and the preferred image model stay listed in the routing
+`opencode/*` IDs and the preferred image model stay listed in the routing
 table until the workspace has credits. See
 `skills/advisor/references/routing-table.md` for the full executor/advisor table
 and the escalation ladder.
@@ -135,10 +135,10 @@ and this machine has no notification daemon, so it silently did nothing.
   cost outweighs the use. GitHub work uses the `gh` CLI instead of an MCP
   server.
 - **Unauthenticated direct-provider routes.** Agents are pinned explicitly to
-  routes that answered a real request (`ollama-cloud/*`, `google/gemini-4-neon*`)
-  so subagents never fall back onto unconfigured direct API keys.
-  `gemini-4-carbon` was retired from the roster after it hit 100s timeouts in
-  the coding eval.
+  routes that answered a real request (see the table above and
+  `tests/models-smoke.txt`) so subagents never fall back onto unconfigured
+  direct API keys. `gemini-4-carbon` was retired from the roster after it hit
+  100s timeouts in the coding eval.
 
 ## Safety
 

@@ -1,7 +1,7 @@
 ---
 description: Cross-vendor advisor (single seat; the caller selects the task-appropriate model). Read-only, workspace-scoped, max 700-token verdict. Launch via the `advisor` skill.
 mode: subagent
-model: ollama-cloud/kimi-k3.1-pro#high
+model: opencode/tinsel-alpha-free
 steps: 8
 permissions:
   # Default-deny: strips edit, shell, subagent, execute, and mutating MCPs.

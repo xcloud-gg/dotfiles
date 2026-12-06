@@ -28,7 +28,7 @@ Decisions needed: <bullets>
 Return: VERDICT: PROCEED|ADJUST|STOP, then ≤8 findings with concrete fixes.
 ```
 
-Launch with the verified seat (`ollama-cloud/kimi-k3.1-pro#high`), save the
+Launch with the default seat (`opencode/tinsel-alpha-free`), save the
 `sessionID` as `planThread`, and end the turn. Adopt only verified findings.
 
 ## Advisor DONE template

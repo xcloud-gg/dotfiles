@@ -1,7 +1,7 @@
 ---
 description: Writes and maintains READMEs, API docs, ADRs, guides, and changelogs
 mode: subagent
-model: ollama-cloud/deepseek-v4.1-flash#high
+model: opencode/deepseek-v4.1-flash-free
 permissions:
   - action: edit
     resource: "*"

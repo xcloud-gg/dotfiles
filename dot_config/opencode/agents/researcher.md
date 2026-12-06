@@ -1,7 +1,7 @@
 ---
 description: Researches libraries, APIs, standards, and prior art using current sources
 mode: subagent
-model: google/gemini-4-neon#high
+model: opencode/subq-savant-1.4-free
 permissions:
   - action: edit
     resource: "*"

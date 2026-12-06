@@ -1,8 +1,7 @@
 # One line per active chat model route: <provider/model#variant> <exit code> <date> <OK or FAILED>.
 # Written by tests/models-smoke.sh from one real request per route.
-google/gemini-4-neon#high 0 2026-12-06 OK
-google/gemini-4-neon#xhigh 0 2026-12-06 OK
-ollama-cloud/deepseek-v4.1-flash 0 2026-12-06 OK
-ollama-cloud/deepseek-v4.1-flash#high 0 2026-12-06 OK
-ollama-cloud/kimi-k3.1-pro#high 0 2026-12-06 OK
+google/gemini-3-flash-preview 0 2026-12-06 OK
 opencode/deepseek-v4.1-flash-free 0 2026-12-06 OK
+opencode/nemotron-3.5-super-vl-free 0 2026-12-06 OK
+opencode/subq-savant-1.4-free 0 2026-12-06 OK
+opencode/tinsel-alpha-free 0 2026-12-06 OK

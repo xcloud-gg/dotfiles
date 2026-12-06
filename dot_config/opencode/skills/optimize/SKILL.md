@@ -71,11 +71,10 @@ Reject claims that do not cite a path, command, or URL.
 ### 2. Advisor PLAN (blocking, pre-write)
 
 Load the `advisor` skill. Send the sanitized plan (no secrets, ≤60 lines) to the
-working advisor seat:
-`ollama-cloud/kimi-k3.1-pro#high`. Use `gemini-4-neon` only if the operator
-explicitly asks, and report its known failure instead of silently rerouting.
-**End the turn immediately.** Adopt only findings you can verify; reply at most
-once with evidence if a finding is wrong.
+default advisor seat: `opencode/tinsel-alpha-free`. If that seat fails at
+launch, report it as unavailable instead of silently rerouting to another
+vendor. **End the turn immediately.** Adopt only findings you can verify; reply
+at most once with evidence if a finding is wrong.
 
 ### 3. Backup and bounded implementation
 

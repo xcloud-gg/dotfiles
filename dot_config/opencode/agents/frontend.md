@@ -1,7 +1,7 @@
 ---
 description: Builds and verifies frontend UI with accessibility, responsiveness, and real browser checks
 mode: subagent
-model: ollama-cloud/kimi-k3.1-pro#high
+model: opencode/nemotron-3.5-super-vl-free
 permissions:
   - action: subagent
     resource: "*"

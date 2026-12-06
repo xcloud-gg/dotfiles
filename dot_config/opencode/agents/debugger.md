@@ -1,7 +1,7 @@
 ---
 description: Finds root causes of bugs with reproduction, evidence, and a minimal verified fix
 mode: subagent
-model: ollama-cloud/kimi-k3.1-pro#high
+model: opencode/nemotron-3.5-super-vl-free
 permissions:
   - action: subagent
     resource: "*"

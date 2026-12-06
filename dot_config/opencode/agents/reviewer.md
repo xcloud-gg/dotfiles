@@ -1,7 +1,7 @@
 ---
 description: Reviews changes for correctness, regressions, security, and missing tests
 mode: subagent
-model: ollama-cloud/kimi-k3.1-pro#high
+model: opencode/nemotron-3.5-super-vl-free
 permissions:
   - action: edit
     resource: "*"
