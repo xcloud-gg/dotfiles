@@ -25,6 +25,34 @@ for f in \
   dot_config/opencode/commands/advisor/done.md \
   dot_config/opencode/commands/advisor/panel.md \
   dot_config/opencode/skills/advisor/SKILL.md \
+  dot_config/opencode/commands/optimize.md \
+  dot_config/opencode/skills/optimize/SKILL.md \
+  dot_config/opencode/skills/optimize/references/scope-safety.md \
+  dot_config/opencode/skills/optimize/references/jev-adapter.md \
+  dot_config/opencode/skills/optimize/references/qa-rubric.md \
+  dot_config/opencode/skills/optimize/references/briefs-and-diagrams.md \
+  dot_config/opencode/skills/optimize/scripts/perms-manifest.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_health-check.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_jev-gate.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_harden-perms.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_smoke-herdr-opencode.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_secret-scan.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_backup.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_restore-perms.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_test-perms-roundtrip.sh \
+  dot_config/opencode/plugins/auto-accept/tui.tsx \
+  dot_config/opencode/plugins/auto-accept/logic.mjs \
+  dot_config/opencode/plugins/progress/tui.tsx \
+  dot_config/opencode/plugins/progress/logic.mjs \
+  dot_config/opencode/plugins/progress/logic.test.mjs \
+  dot_config/opencode/skills/progress/SKILL.md \
+  dot_config/opencode/skills/progress/references/manifest-schema.md \
+  dot_config/opencode/skills/progress/scripts/executable_progress.sh \
+  dot_config/opencode/skills/progress/scripts/executable_test-progress.sh \
+  dot_config/opencode/skills/progress/scripts/progress.py \
+  dot_config/opencode/skills/progress/scripts/progress-status.mjs \
+  dot_config/opencode/plugins/auto-accept/logic.test.mjs \
+  dot_config/opencode/skills/typesafe-ai/SKILL.md \
   dot_config/opencode/plugins/advisor-menu/tui.ts \
   dot_local/bin/executable_xcloud-dots \
   dot_config/opencode/skills/pave/executable_pave-unlock \
@@ -43,15 +71,48 @@ else
   ok "DMS-owned files are unmanaged"
 fi
 
-# 3. JSON validity.
+# 3. JSON validity and secure CLI defaults.
 python3 -m json.tool dot_config/opencode/create_private_cli.json >/dev/null 2>&1 \
   && ok "json: opencode cli" || bad "invalid opencode cli.json"
 
+python3 -c 'import json; d=json.load(open("dot_config/opencode/create_private_cli.json")); assert d["session"]["permissions"]=="prompt"; a=d["attention"]; assert a["notifications"] is False and a["sound"] is False' \
+  && ok "cli secure defaults (prompt, herdr-owned alerts)" \
+  || bad "cli secure defaults"
+
+grep -Fq 'metadata?.required' dot_config/opencode/plugins/auto-accept/logic.mjs \
+  && ok "auto-accept required guard" || bad "auto-accept required guard missing"
+grep -q 'decision: "once"' dot_config/opencode/plugins/auto-accept/tui.tsx \
+  && ok "auto-accept once decision" || bad "auto-accept once decision missing"
+
 # 4. Shell syntax.
 for f in dot_local/bin/executable_xcloud-dots dot_config/opencode/skills/pave/executable_pave-unlock install.sh tests/verify.sh \
-  tests/models-smoke.sh tests/advisor-menu-tui.sh; do
+  tests/models-smoke.sh tests/advisor-menu-tui.sh \
+  dot_config/opencode/skills/optimize/scripts/perms-manifest.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_health-check.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_jev-gate.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_harden-perms.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_smoke-herdr-opencode.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_secret-scan.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_backup.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_restore-perms.sh \
+  dot_config/opencode/skills/optimize/scripts/executable_test-perms-roundtrip.sh \
+  dot_config/opencode/skills/progress/scripts/executable_progress.sh \
+  dot_config/opencode/skills/progress/scripts/executable_test-progress.sh; do
   bash -n "$f" 2>/dev/null && ok "shell: $f" || bad "shell syntax: $f"
 done
+
+if command -v node >/dev/null 2>&1; then
+  node --test dot_config/opencode/plugins/auto-accept/logic.test.mjs >/dev/null 2>&1 \
+    && ok "auto-accept logic tests" || bad "auto-accept logic tests"
+  node --test dot_config/opencode/plugins/progress/logic.test.mjs >/dev/null 2>&1 \
+    && ok "progress logic tests" || bad "progress logic tests"
+fi
+
+if bash dot_config/opencode/skills/progress/scripts/executable_test-progress.sh >/dev/null 2>&1; then
+  ok "progress CLI smoke"
+else
+  bad "progress CLI smoke"
+fi
 
 # 5. Green theme intent.
 grep -q 'GREEN="#00FF00"' dot_local/bin/executable_xcloud-dots \
