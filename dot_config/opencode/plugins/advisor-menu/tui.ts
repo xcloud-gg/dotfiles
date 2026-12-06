@@ -71,7 +71,7 @@ export default Plugin.define({
           if (putCommandInPrompt(context, checkpoint.command)) {
             context.ui.toast.show({
               variant: "info",
-              message: `${checkpoint.command} now starts the prompt. Add your focus, then press Enter.`,
+              message: `${checkpoint.command} typed. Add your focus, then press Enter to run it.`,
             })
             return
           }

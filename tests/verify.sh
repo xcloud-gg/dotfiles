@@ -26,7 +26,8 @@ for f in \
   dot_config/opencode/plugins/advisor-menu/tui.ts \
   dot_local/bin/executable_xcloud-dots \
   dot_config/opencode/skills/pave/executable_pave-unlock \
-  docs/HOTKEYS.md docs/THEME.md tests/image-models-tested; do
+  docs/HOTKEYS.md docs/THEME.md tests/image-models-tested \
+  tests/models-smoke.txt tests/models-smoke.sh tests/advisor-menu-tui.sh; do
   check_file "$f"
 done
 
@@ -45,7 +46,8 @@ python3 -m json.tool dot_config/opencode/create_private_cli.json >/dev/null 2>&1
   && ok "json: opencode cli" || bad "invalid opencode cli.json"
 
 # 4. Shell syntax.
-for f in dot_local/bin/executable_xcloud-dots dot_config/opencode/skills/pave/executable_pave-unlock install.sh tests/verify.sh; do
+for f in dot_local/bin/executable_xcloud-dots dot_config/opencode/skills/pave/executable_pave-unlock install.sh tests/verify.sh \
+  tests/models-smoke.sh tests/advisor-menu-tui.sh; do
   bash -n "$f" 2>/dev/null && ok "shell: $f" || bad "shell syntax: $f"
 done
 
@@ -491,11 +493,13 @@ else
   bad "advisor menu can submit a prompt"
 fi
 
-# 9. Every pinned chat model ID must be one OpenCode lists, and an image model
-#    may be pinned only after a real request. An unlisted chat ID fails at
-#    launch with "Model unavailable". Testing an image model means paying to
-#    generate an image, so its evidence is recorded by hand in
-#    tests/image-models-tested, one "<provider/model> <YYYY-MM-DD>" per line.
+# 9. Every pinned chat model ID must be one OpenCode lists and must have a
+#    recorded passing request. An unlisted ID fails at launch with "Model
+#    unavailable"; a listed one can still fail on quota or credentials, so
+#    tests/models-smoke.sh sends one real request per pin and records the
+#    results in tests/models-smoke.txt. An image model may be pinned only after
+#    a real request, recorded by hand in tests/image-models-tested, because
+#    testing one means paying to generate an image.
 oc_bin=$(command -v opencode 2>/dev/null || true)
 if [[ -z $oc_bin && -x $HOME/.opencode/bin/opencode ]]; then oc_bin=$HOME/.opencode/bin/opencode; fi
 if [[ -n $oc_bin ]]; then
@@ -513,6 +517,16 @@ if [[ -n $oc_bin ]]; then
     ok "every pinned chat model ID is listed by opencode models"
   else
     bad "pinned chat model IDs OpenCode does not list:$missing"
+  fi
+  answered=$(grep -vE '^[[:space:]]*(#|$)' tests/models-smoke.txt | awk '$2 == 0 { print $1 }')
+  unproven=""
+  while IFS= read -r id; do
+    grep -qxF "$id" <<<"$answered" || unproven="$unproven $id"
+  done <<<"$(printf '%s\n' "$pinned" | sort -u)"
+  if [[ -z $unproven ]]; then
+    ok "every pinned chat model ID has a recorded passing request"
+  else
+    bad "pinned chat model IDs with no passing request in tests/models-smoke.txt:$unproven"
   fi
   untested=""
   for id in $image_pins; do

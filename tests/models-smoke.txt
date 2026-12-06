@@ -1,0 +1,7 @@
+# One line per active chat model pin: <provider/model#variant> <exit code> <date>.
+# Written by tests/models-smoke.sh from one real request per pin.
+google/gemini-4-neon#high 0 2026-12-06
+google/gemini-4-neon#xhigh 0 2026-12-06
+ollama-cloud/deepseek-v4.1-flash 0 2026-12-06
+ollama-cloud/deepseek-v4.1-flash#high 0 2026-12-06
+ollama-cloud/kimi-k3.1-pro#high 0 2026-12-06

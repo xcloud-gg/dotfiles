@@ -97,7 +97,11 @@ seed when a live DMS session is detected; with a bare `chezmoi init --apply`,
 run `xcloud-dots theme green` after login (or use the quick commands above).
 Log out and back in (uwsm session) to pick up everything.
 `hyprland --verify-config` is a quick syntax check, and `tests/verify.sh` is a
-read-only repository check.
+read-only repository check. Two more checks run by hand: `tests/models-smoke.sh`
+sends one real request per pinned chat model and records the result, and
+`tests/advisor-menu-tui.sh` drives a real TUI in tmux to check the Advisor
+palette menu. Run the first after changing a model and the second after changing
+the menu.
 
 `install.sh` also keeps the `operator` and `agent-host` modes used for xCloud
 machines; they are independent of the desktop dotfiles.
