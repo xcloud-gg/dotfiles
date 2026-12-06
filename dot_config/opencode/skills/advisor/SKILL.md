@@ -35,7 +35,8 @@ escalation ladder.
 
 ## 2. Three checkpoints & session isolation
 
-Target **2 calls** on an advised task (cap at **3** without operator approval):
+Target **2 calls** on an advised task (cap at **3** without operator approval).
+The final check is exempt from the cap: see section 5.
 
 1. **`PLAN` (post-orientation, pre-write)** — read the relevant files first so
    the brief has real pointers, then consult *before* editing. Default to **1
@@ -78,3 +79,22 @@ claiming completion):
   any remaining tie to the operator.
 - Always report the advisor's `VERDICT` line and state concisely which findings
   you adopted and which you refuted with evidence.
+
+## 5. Finish until the goal is met
+
+A final `DONE` check is **always allowed** and never counts against the cap in
+section 2. Edits made after a `DONE` verdict void that verdict, so every further
+round of edits is followed by a fresh `DONE` witness.
+
+When a `DONE` witness returns `ADJUST` or `STOP`:
+
+1. Check each finding against the code or a command, as in section 4. Report a
+   finding that the evidence refutes to the operator instead of "fixing" it.
+2. Fix each finding that holds with the matching specialists: the `tester`
+   subagent writes or repairs tests and runs the narrowest meaningful check, and
+   the `devops` subagent handles pipelines, containers, deployment and
+   infrastructure changes.
+3. Re-run the full verification suite, then launch a fresh `DONE` witness.
+
+Repeat until the witness returns `PROCEED`, only refuted findings remain, or the
+operator ends the loop. Never make a check pass by weakening it.
