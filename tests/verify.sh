@@ -18,11 +18,13 @@ for f in \
   dot_config/gtk-3.0/settings.ini \
   dot_config/qt6ct/qt6ct.conf.tmpl \
   dot_config/opencode/create_private_cli.json \
+  dot_config/opencode/commands/advisor.md \
   dot_config/opencode/commands/advisor/plan.md \
   dot_config/opencode/commands/advisor/blind.md \
   dot_config/opencode/commands/advisor/stuck.md \
   dot_config/opencode/commands/advisor/done.md \
   dot_config/opencode/commands/advisor/panel.md \
+  dot_config/opencode/skills/advisor/SKILL.md \
   dot_config/opencode/plugins/advisor-menu/tui.ts \
   dot_local/bin/executable_xcloud-dots \
   dot_config/opencode/skills/pave/executable_pave-unlock \
@@ -479,10 +481,24 @@ fi
 
 # 7. The advisor commands pick a checkpoint and leave every other rule to the
 #    advisor skill, so the two cannot drift apart.
-if grep -qiE 'sessionID|end your turn|routing table|model.? override|byte-identical' dot_config/opencode/commands/advisor/*.md; then
+if grep -qiE 'sessionID|end your turn|routing table|model.? override|byte-identical' \
+  dot_config/opencode/commands/advisor.md dot_config/opencode/commands/advisor/*.md; then
   bad "advisor commands copy policy that belongs in the advisor skill"
 else
   ok "advisor commands defer policy to the advisor skill"
+fi
+
+# The advisor skill must keep the final check outside its cap and the finish
+# loop that repairs and re-checks a result other than PROCEED.
+skill=dot_config/opencode/skills/advisor/SKILL.md
+if grep -q 'A final `DONE` check is \*\*always allowed\*\*' "$skill" \
+  && grep -q 'never counts against the cap' "$skill" \
+  && grep -q 'anything other than `PROCEED`' "$skill" \
+  && grep -q 'INSUFFICIENT_EVIDENCE' "$skill" \
+  && grep -q 'the `tester`' "$skill" && grep -q 'the `devops`' "$skill"; then
+  ok "advisor skill keeps the final check and the finish loop"
+else
+  bad "advisor skill lost its final-check exemption or finish loop"
 fi
 
 # 8. The advisor menu fills the prompt and must never submit it.
