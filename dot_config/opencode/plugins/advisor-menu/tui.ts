@@ -13,28 +13,43 @@ const CHECKPOINTS = [
   { id: "panel", title: "Advisor: Panel", command: "/advisor/panel" },
 ] as const
 
+type EditorLike = {
+  plainText?: unknown
+  setCursor?: unknown
+  insertText?: unknown
+}
+
 type RendererLike = {
   currentFocusedRenderable?: unknown
   currentFocusedEditor?: unknown
 }
 
 // The documented TUI plugin API has no way to fill the prompt, so this uses the
-// renderer's focused editor, which is the composer right after a palette
-// command runs. That is an internal API: it was verified in a live TUI on
-// OpenCode 2.4.5 (home screen and inside an open session) and is
-// feature-detected on every call. Two limits follow from using the focused
-// editor: if another text field has focus when the palette closes, the text
-// goes there, and if the prompt already has text, the command is added at the
-// cursor rather than at the start.
-function insertIntoComposer(context: unknown, text: string): boolean {
+// editor that has focus after a palette command runs, which is the prompt.
+// That editor is an internal API: these members were exercised in a live TUI on
+// OpenCode 2.4.5 and are checked on every call.
+//
+// - A command runs only when it starts the prompt, so text already typed is
+//   kept and becomes the command's focus argument.
+// - The result is read back before the toast says the command is in place.
+// - The palette does not open over a dialog (checked with the rename-session
+//   dialog on 2.4.5), so the prompt is what has focus after a palette choice.
+//   If other code runs one of these commands while a different text field has
+//   focus, the text goes to that field instead. Nothing is sent either way.
+function putCommandInPrompt(context: unknown, command: string): boolean {
   const renderer = (context as { renderer?: RendererLike }).renderer
-  const target = renderer?.currentFocusedRenderable
-  if (!target || target !== renderer?.currentFocusedEditor) return false
-  const insert = (target as { insertText?: unknown }).insertText
-  if (typeof insert !== "function") return false
+  const editor = renderer?.currentFocusedRenderable
+  if (!editor || editor !== renderer?.currentFocusedEditor) return false
+  const target = editor as EditorLike
+  if (typeof target.plainText !== "string" || typeof target.setCursor !== "function" || typeof target.insertText !== "function") {
+    return false
+  }
   try {
-    ;(insert as (this: unknown, value: string) => void).call(target, text)
-    return true
+    if (target.plainText.length > 0) {
+      ;(target.setCursor as (this: unknown, line: number, column: number) => void).call(editor, 0, 0)
+    }
+    ;(target.insertText as (this: unknown, value: string) => void).call(editor, `${command} `)
+    return typeof target.plainText === "string" && target.plainText.startsWith(command)
   } catch {
     return false
   }
@@ -52,10 +67,10 @@ export default Plugin.define({
         palette: true,
         enabled: () => true,
         run: () => {
-          if (insertIntoComposer(context, `${checkpoint.command} `)) {
+          if (putCommandInPrompt(context, checkpoint.command)) {
             context.ui.toast.show({
               variant: "info",
-              message: `${checkpoint.command} is in the prompt. Add your focus, then press Enter.`,
+              message: `${checkpoint.command} now starts the prompt. Add your focus, then press Enter.`,
             })
             return
           }

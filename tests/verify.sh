@@ -484,7 +484,7 @@ else
 fi
 
 # 8. The advisor menu fills the prompt and must never submit it.
-if grep -q 'insertIntoComposer' dot_config/opencode/plugins/advisor-menu/tui.ts \
+if grep -q 'putCommandInPrompt' dot_config/opencode/plugins/advisor-menu/tui.ts \
   && ! grep -qE 'session\.prompt|\.prompt\(|prompt\.submit|ComposerEdit|type: "submit"' dot_config/opencode/plugins/advisor-menu/tui.ts; then
   ok "advisor menu inserts text without submitting"
 else
