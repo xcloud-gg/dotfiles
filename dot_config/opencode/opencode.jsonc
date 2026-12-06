@@ -30,8 +30,8 @@
     "todo": true,
     // Allow a subagent to launch one more level of subagents.
     "subagent_depth": 2,
-    // Best available image generation model.
-    "image_generate": { "model": "opencode/gpt-image-2.5-sunburst" },
+    // No default image model is pinned. OpenCode picks one automatically; the
+    // preferred model is listed in skills/advisor/references/routing-table.md.
     // Keep project services loaded longer between sessions.
     "location_idle_timeout": "4 hours"
   },

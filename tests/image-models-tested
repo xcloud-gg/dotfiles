@@ -1,0 +1,2 @@
+# One "<provider/model> <YYYY-MM-DD>" line per image model that answered a real
+# image request. A pinned image model missing here fails tests/verify.sh.

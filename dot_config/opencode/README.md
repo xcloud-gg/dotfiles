@@ -12,7 +12,8 @@ global and applies to every project.
 ├── AGENTS.md           # global operating instructions (always loaded)
 ├── .gitignore          # keeps service.json and logs out of git
 ├── agents/             # 13 agent files (plus built-in build/plan/explore/general)
-├── commands/           # 25 slash commands
+├── commands/           # 30 slash commands (25 plus five under advisor/)
+├── plugins/            # one local plugin: the Advisor group in the Ctrl+P palette
 └── skills/             # 24 task skills
 ```
 
@@ -47,10 +48,10 @@ machine-local password in cleartext, is mode `600`, and is listed in
 The default is a cheap, fast executor (`ollama-cloud/deepseek-v4.1-flash`). Stronger models are pinned
 only where they pay off — architecture, adversarial review, and per-task
 advisor seats. Every chat model ID in the table above answered a real request
-on 2026-12-06. The image-generation model is not in this table and was not
-tested, because generating an image costs money. The paid `opencode/*` routes
-stay listed as preferred routes in the routing table until the workspace has
-credits. See
+on 2026-12-06. No image-generation model is pinned: testing one costs money,
+and OpenCode picks an image model automatically when none is set. The paid
+`opencode/*` routes and the preferred image model stay listed in the routing
+table until the workspace has credits. See
 `skills/advisor/references/routing-table.md` for the full executor/advisor table
 and the escalation ladder.
 
@@ -117,16 +118,18 @@ Then re-check the missing libraries with `ldd` and extract any new ones into
 ## Notifications
 
 `cli.json` enables the built-in attention notifications and sound, so the
-terminal flags a session that needs attention. There is no local plugin. A
-`notify-send` wrapper was tried and removed: it duplicated the built-in behavior
+terminal flags a session that needs attention. No local plugin handles
+notifications. A `notify-send` wrapper was tried and removed: it duplicated the
+built-in behavior
 and this machine has no notification daemon, so it silently did nothing.
 
 ## What was intentionally left out
 
 - **Third-party plugins.** Most of the current ecosystem still targets the V1
   `@opencode-ai/plugin` API. V2 changed the plugin API, so installing those
-  packages can fail to load or behave unpredictably. This setup therefore ships
-  no plugins and relies on built-in features.
+  packages can fail to load or behave unpredictably. This setup ships no
+  third-party plugins. Its one local plugin is `advisor-menu`, which adds the
+  Advisor group to the Ctrl+P palette; everything else is built in.
 - **Heavy MCP servers.** `chrome-devtools` and `deepwiki` are enabled on
   request; both add always-on context. Set `"disabled": true` on either if the
   cost outweighs the use. GitHub work uses the `gh` CLI instead of an MCP

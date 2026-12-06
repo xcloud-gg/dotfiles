@@ -58,8 +58,11 @@ the smoke test before restoring any of them.
 | `reviewer` / `security` | `opencode/gpt-6.2-astra#high` |
 | Architecture seat | `opencode/claude-fable-5-2#xhigh` |
 | Review, security and data seats | `opencode/gpt-6.2-astra#xhigh` |
+| Image generation (`experimental.image_generate`) | `opencode/gpt-image-2.5-sunburst` |
 
 `gemini-4-neon` and `kimi-k3.1-pro` keep their model; only the provider changed.
+The image model is untested, because a test generates a paid image, so it is not
+pinned: OpenCode picks an image model automatically when none is set.
 
 ## Escalation ladder
 

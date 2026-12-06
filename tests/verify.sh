@@ -26,7 +26,7 @@ for f in \
   dot_config/opencode/plugins/advisor-menu/tui.ts \
   dot_local/bin/executable_xcloud-dots \
   dot_config/opencode/skills/pave/executable_pave-unlock \
-  docs/HOTKEYS.md docs/THEME.md; do
+  docs/HOTKEYS.md docs/THEME.md tests/image-models-tested; do
   check_file "$f"
 done
 
@@ -491,15 +491,18 @@ else
   bad "advisor menu can submit a prompt"
 fi
 
-# 9. Every pinned chat model ID must be one OpenCode lists. An unlisted ID fails
-#    at launch with "Model unavailable". Image models are not in that list and
-#    are not checked: exercising one means paying to generate an image.
+# 9. Every pinned chat model ID must be one OpenCode lists, and an image model
+#    may be pinned only after a real request. An unlisted chat ID fails at
+#    launch with "Model unavailable". Testing an image model means paying to
+#    generate an image, so its evidence is recorded by hand in
+#    tests/image-models-tested, one "<provider/model> <YYYY-MM-DD>" per line.
 oc_bin=$(command -v opencode 2>/dev/null || true)
 if [[ -z $oc_bin && -x $HOME/.opencode/bin/opencode ]]; then oc_bin=$HOME/.opencode/bin/opencode; fi
 if [[ -n $oc_bin ]]; then
   listed=$("$oc_bin" models 2>/dev/null)
   image_pins=$(grep -oE '"image_generate": \{ "model": "[^"]+"' dot_config/opencode/opencode.jsonc \
     | sed -E 's/.*"model": "(.*)"/\1/')
+  image_tested=$(grep -vE '^[[:space:]]*(#|$)' tests/image-models-tested | awk '{print $1}')
   pinned=$({ grep -hE '^model:' dot_config/opencode/agents/*.md | sed 's/^model: //'
     grep -oE '"model": "[^"]+"' dot_config/opencode/opencode.jsonc | sed -E 's/"model": "(.*)"/\1/'; } | grep -vxF "$image_pins")
   missing=""
@@ -511,9 +514,17 @@ if [[ -n $oc_bin ]]; then
   else
     bad "pinned chat model IDs OpenCode does not list:$missing"
   fi
+  untested=""
   for id in $image_pins; do
-    printf 'skip image model pin, not tested because a test generates a paid image: %s\n' "$id"
+    grep -qxF "$id" <<<"$image_tested" || untested="$untested $id"
   done
+  if [[ -z $image_pins ]]; then
+    ok "no image model is pinned, so OpenCode picks one automatically"
+  elif [[ -z $untested ]]; then
+    ok "every pinned image model has a recorded real request"
+  else
+    bad "pinned image models with no recorded real request in tests/image-models-tested:$untested"
+  fi
 else
   printf 'skip opencode binary not found; pinned chat model IDs unchecked\n'
 fi
