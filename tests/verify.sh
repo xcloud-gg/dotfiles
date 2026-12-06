@@ -501,13 +501,19 @@ else
   bad "advisor skill lost its final-check exemption or finish loop"
 fi
 
-# 8. The advisor menu fills the prompt and must never submit it.
-if grep -q 'putCommandInPrompt' dot_config/opencode/plugins/advisor-menu/tui.ts \
-  && ! grep -qE 'session\.prompt|\.prompt\(|prompt\.submit|ComposerEdit|type: "submit"' dot_config/opencode/plugins/advisor-menu/tui.ts; then
-  ok "advisor menu inserts text without submitting"
+# 8. The Advisor menu only names a command. It must never fill the prompt,
+#    send a prompt, run another command or start an advisor.
+menu=dot_config/opencode/plugins/advisor-menu/tui.ts
+if grep -q 'ui\.dialog\.alert' "$menu" \
+  && ! grep -qE 'insertText|setText|setCursor|plainText|currentFocused|session\.prompt|\.prompt\(|prompt\.submit|dispatch\(|subagent|ComposerEdit' "$menu"; then
+  ok "advisor menu only names a command"
 else
-  bad "advisor menu can submit a prompt"
+  bad "advisor menu can fill the prompt, send a prompt or start work"
 fi
+for checkpoint in plan blind stuck done panel; do
+  grep -q "\"/advisor/$checkpoint\"" "$menu" \
+    && ok "advisor menu names /advisor/$checkpoint" || bad "advisor menu lacks /advisor/$checkpoint"
+done
 
 # 9. Every pinned chat model ID and every active route in the advisor routing
 #    table must be one OpenCode lists and must have a recorded passing
@@ -537,7 +543,7 @@ if [[ -n $oc_bin ]]; then
   fi
   answered=$(grep -vE '^[[:space:]]*(#|$)' tests/models-smoke.txt | awk '$2 == 0 && $4 == "OK" { print $1 }')
   routes=$(sed -n '/^## Active routes/,/^## Preferred routes/p' dot_config/opencode/skills/advisor/references/routing-table.md \
-    | grep -oE '`[a-z-]+/[A-Za-z0-9._:-]+(#[a-z]+)?`' | tr -d '`' | sort -u)
+    | grep -E '^\|' | grep -oE '`[a-z-]+/[A-Za-z0-9._:-]+(#[a-z]+)?`' | tr -d '`' | sort -u)
   unproven=""
   while IFS= read -r id; do
     grep -qxF "$id" <<<"$answered" || unproven="$unproven $id"
