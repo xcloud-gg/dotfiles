@@ -9,7 +9,7 @@ description: Use when evaluating or testing an agents-cli agent's answers — ev
 
 An eval runs the agent over a dataset of cases, grades each trace with metrics, and writes scores. The commands work for every agents-cli framework. `agents-cli eval <cmd> --help` gives flags and defaults.
 
-Before the first eval run, read the framework's skill for this stage: the skill the project's guidance file (`AGENTS.md` (or the project's `CLAUDE.md`/`GEMINI.md`)) names. On ADK, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}` and read its `../google-agents-cli-adk-code/references/adk-eval.md`. If the `skill` tool is unavailable, read its `SKILL.md` at `../<skill-id>/SKILL.md` for a sibling skill, or `.opencode/skills/<skill-id>/SKILL.md` / `.agents/skills/<skill-id>/SKILL.md` for an extension skill.
+Before the first eval run, read the framework's skill for this stage: the skill the project's guidance file (`AGENTS.md` (or the project's `CLAUDE.md`/`GEMINI.md`)) names. On ADK, call `skill({ id: "google-agents-cli-adk-code" })` and read its `../google-agents-cli-adk-code/references/adk-eval.md`. If the `skill` tool is unavailable, read its `SKILL.md` at `../<skill-id>/SKILL.md` for a sibling skill, or `.opencode/skills/<skill-id>/SKILL.md` / `.agents/skills/<skill-id>/SKILL.md` for an extension skill.
 
 ## References
 
@@ -58,7 +58,7 @@ Local `eval run` and `eval generate` set `USE_IN_MEMORY_SESSION=false`, overridi
 
 ## Before each deploy
 
-Redeploys included, rerun `agents-cli eval run` after your last code change and paste every case's score, not only the fixed ones, plus the final `RESULT:` line. Done when every case meets the bar on that run. Then call the `skill` tool with `{"id": "google-agents-cli-deploy"}` for the deploy approval gate.
+Redeploys included, rerun `agents-cli eval run` after your last code change and paste every case's score, not only the fixed ones, plus the final `RESULT:` line. Done when every case meets the bar on that run. Then call `skill({ id: "google-agents-cli-deploy" })` for the deploy approval gate.
 
 ## Choose metrics
 

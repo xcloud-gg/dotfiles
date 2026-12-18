@@ -7,7 +7,7 @@ description: Use when building or resuming an agents-cli agent project, adding m
 
 > Native OpenCode V2 adaptation of google-agents-cli 1.18.0 (upstream copy remains in `~/.agents/skills`).
 
-Work through the stages in order. At the start of each stage, and again after context compaction, call the `skill` tool with the stage's skill ID from the table. If the `skill` tool is unavailable, read the target skill's `SKILL.md` at `../<skill-id>/SKILL.md` instead.
+Work through the stages in order. At the start of each stage, and again after context compaction, call `skill({ id: "<stage-id>" })` using the ID from the table. If the `skill` tool is unavailable, read the target skill's `SKILL.md` at `../<skill-id>/SKILL.md` instead.
 
 > Requires: google-agents-cli ~= 1.18.0
 > If version is behind, run: uv tool install "google-agents-cli~=1.18.0"
@@ -36,11 +36,11 @@ Resuming? Read `.agents-cli-spec.md` if it exists (the source of truth), then ru
 In an already-scaffolded project (`agents-cli info` shows a project), a code change skips stages 2 and 3 unless it adds a capability from the trigger list below: update `.agents-cli-spec.md` if present and go to stage 4.
 
 - Interview the user in rounds (`references/design.md`, *Rounds*): each round asks every decision whose prerequisites are settled, numbered, with your recommended answer; then wait. Look facts up yourself; ask for the user's own data (hours, prices, policies) without suggesting values. Your first reply is a round, not a spec.
-- Cover the problem, the reply's content and format, the tools and data sources with their auth, the safety limits, and the deployment wish: prototype first (recommended) or a target now. For a target now, call the `skill` tool with `{"id": "google-agents-cli-deploy"}` to choose it, and record it under the spec's `## Deployment`.
+- Cover the problem, the reply's content and format, the tools and data sources with their auth, the safety limits, and the deployment wish: prototype first (recommended) or a target now. For a target now, call `skill({ id: "google-agents-cli-deploy" })` to choose it, and record it under the spec's `## Deployment`.
 - New project: the stack depends on the use case, so it comes in the last round: ADK Python (the default), ADK Go, experimental ADK Java, Kotlin or TypeScript, or a framework from a first-party extension, with your recommendation and a reason. Scaffold nothing until the user answers; choosing for them doesn't count. Done when `## Language and framework` records their answer.
 - "Not ADK" or another named framework: use that framework's extension (`references/extension.md`); none matches: say so and offer ADK.
 - Scale to the agent: a single-tool agent needs a couple of questions and a short spec with `## Overview`, `## Language and framework`, `## Tools` and `## Success criteria`. Load nothing else unless the trigger list below matches. Multi-agent, external auth or safety-critical work gets the full playbook in `references/design.md`.
-- A live or voice agent on ADK: call the `skill` tool with `{"id": "google-agents-cli-adk-code"}` before the spec. Live changes the model and serving.
+- A live or voice agent on ADK: call `skill({ id: "google-agents-cli-adk-code" })` before the spec. Live changes the model and serving.
 - When you can't ask (a non-interactive run) or the user says "you pick", decide and list each decision under `## Assumptions`; "you pick" still ends in spec approval.
 
 > **Trigger.** If the design needs any of: searching your
@@ -55,7 +55,7 @@ In an already-scaffolded project (`agents-cli info` shows a project), a code cha
 
 <!-- Mirrors the topic index in adk-code's recipes.md. If you extend one, extend the other. -->
 
-For each match on an ADK project, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}` and read its `../google-agents-cli-adk-code/references/recipes.md` before you write the spec. List each matching recipe in the spec, or on ADK Go the closest example it names.
+For each match on an ADK project, call `skill({ id: "google-agents-cli-adk-code" })` and read its `../google-agents-cli-adk-code/references/recipes.md` before you write the spec. List each matching recipe in the spec, or on ADK Go the closest example it names.
 
 Write `.agents-cli-spec.md` in the current directory, self-review it, and ask the user to approve it.
 
@@ -63,11 +63,11 @@ Done when the user approves the spec. Clone, scaffold and write code only after 
 
 ## 3. Scaffold
 
-Call the `skill` tool with `{"id": "google-agents-cli-scaffold"}`.
+Call `skill({ id: "google-agents-cli-scaffold" })`.
 
 Done when `agents-cli info` prints the project and `.agents-cli-spec.md` is moved into it.
 
-If the spec lists recipes, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}` and study each one with its `../google-agents-cli-adk-code/references/recipes.md` before writing code. Done when the spec's `## Reference recipes` says what you reuse from each.
+If the spec lists recipes, call `skill({ id: "google-agents-cli-adk-code" })` and study each one with its `../google-agents-cli-adk-code/references/recipes.md` before writing code. Done when the spec's `## Reference recipes` says what you reuse from each.
 
 ## 4. Build
 
@@ -81,7 +81,7 @@ Models: keep the model the code names, the scaffold's default in a new project, 
 
 ## 5. Evaluate before deploy
 
-Call the `skill` tool with `{"id": "google-agents-cli-eval"}` and follow its loop.
+Call `skill({ id: "google-agents-cli-eval" })` and follow its loop.
 
 Record the agreed bar as `thresholds` in the eval config, so `eval run` ends with `RESULT: PASS|FAIL (...)`.
 
@@ -89,7 +89,7 @@ Done when the scores of the last eval run after the last edit meet the agreed ba
 
 ## 6. Deploy and beyond
 
-Call the `skill` tool with `{"id": "google-agents-cli-deploy"}` before deploying, provisioning infrastructure or setting up CI/CD. Rerun the eval, paste every score, ask "Ready to deploy to dev?" and deploy only after an explicit yes. NEVER deploy without that yes.
+Call `skill({ id: "google-agents-cli-deploy" })` before deploying, provisioning infrastructure or setting up CI/CD. Rerun the eval, paste every score, ask "Ready to deploy to dev?" and deploy only after an explicit yes. NEVER deploy without that yes.
 
 ## References
 

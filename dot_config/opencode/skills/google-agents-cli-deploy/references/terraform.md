@@ -65,7 +65,7 @@ BigQuery dataset IDs can't contain hyphens: use `replace(var.project_name, "-", 
 
 ## Event-driven patterns
 
-Point triggers at the route your app serves for events (`TRIGGER_PATH` below); the framework's skill names its trigger routes (on ADK, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}` and read `../google-agents-cli-adk-code/references/adk-deploy.md`).
+Point triggers at the route your app serves for events (`TRIGGER_PATH` below); the framework's skill names its trigger routes (on ADK, call `skill({ id: "google-agents-cli-adk-code" })` and read `../google-agents-cli-adk-code/references/adk-deploy.md`).
 
 - Cloud Storage via Eventarc: create the bucket and a `google_eventarc_trigger` whose `destination.cloud_run_service.path` is `TRIGGER_PATH`; grant `roles/eventarc.eventReceiver` to the app service account.
 - Pub/Sub: create the topic and a push subscription to `TRIGGER_PATH`; grant `roles/iam.serviceAccountTokenCreator` for push auth.

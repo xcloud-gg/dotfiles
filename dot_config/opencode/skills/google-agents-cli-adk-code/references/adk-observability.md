@@ -1,6 +1,6 @@
 # ADK observability notes
 
-Content tiers, verification, BigQuery queries, monitoring, the quality loop and third-party tools live in the observability skill: call the `skill` tool with `{"id": "google-agents-cli-observability"}`. This page holds the ADK wiring and what each ADK template stores.
+Content tiers, verification, BigQuery queries, monitoring, the quality loop and third-party tools live in the observability skill: call `skill({ id: "google-agents-cli-observability" })`. This page holds the ADK wiring and what each ADK template stores.
 
 ## ADK Python wiring
 

@@ -7,9 +7,9 @@ description: Use when deploying agents with agents-cli to Agent Runtime, Cloud R
 
 > Native OpenCode V2 adaptation of google-agents-cli 1.18.0 (upstream copy remains in `~/.agents/skills`).
 
-Run `agents-cli info` first: it prints the language and deployment target. No project yet: settle the target in section 1 and record it under `## Deployment` in `.agents-cli-spec.md`. With an approved spec, call the `skill` tool with `{"id": "google-agents-cli-scaffold"}`; without one, `google-agents-cli-workflow`, and finish its design stage.
+Run `agents-cli info` first: it prints the language and deployment target. No project yet: settle the target in section 1 and record it under `## Deployment` in `.agents-cli-spec.md`. With an approved spec, call `skill({ id: "google-agents-cli-scaffold" })`; without one, call `skill({ id: "google-agents-cli-workflow" })` and finish its design stage.
 
-Before choosing the target, read the framework's skill for this stage: the skill the project's guidance file (`AGENTS.md` (or the project's `CLAUDE.md`/`GEMINI.md`)) names. On ADK, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}` and read its `../google-agents-cli-adk-code/references/adk-deploy.md`. No project yet: see workflow's `../google-agents-cli-workflow/references/extension.md`. If the `skill` tool is unavailable, read its `SKILL.md` at `../<skill-id>/SKILL.md` for a sibling skill, or `.opencode/skills/<skill-id>/SKILL.md` / `.agents/skills/<skill-id>/SKILL.md` for an extension skill.
+Before choosing the target, read the framework's skill for this stage: the skill the project's guidance file (`AGENTS.md` (or the project's `CLAUDE.md`/`GEMINI.md`)) names. On ADK, call `skill({ id: "google-agents-cli-adk-code" })` and read its `../google-agents-cli-adk-code/references/adk-deploy.md`. No project yet: see workflow's `../google-agents-cli-workflow/references/extension.md`. If the `skill` tool is unavailable, read its `SKILL.md` at `../<skill-id>/SKILL.md` for a sibling skill, or `.opencode/skills/<skill-id>/SKILL.md` / `.agents/skills/<skill-id>/SKILL.md` for an extension skill.
 
 Use `agents-cli` commands over raw `gcloud`, Terraform or Docker: they wrap the tested pipeline. `agents-cli <cmd> --help` is authoritative for every flag.
 
@@ -53,7 +53,7 @@ The manifest's `deployment_target` records the choice; `deploy -d <target>` over
 
 Evals pass and the user approves before each deploy, redeploys included:
 
-1. Rerun `agents-cli eval run` after the last code change, plus the project's unit and integration tests. If no eval exists yet, call the `skill` tool with `{"id": "google-agents-cli-eval"}`.
+1. Rerun `agents-cli eval run` after the last code change, plus the project's unit and integration tests. If no eval exists yet, call `skill({ id: "google-agents-cli-eval" })`.
 2. Paste every case's score and the test results. Include the final `RESULT:` line and read the scores against the bar yourself: the exit code gates only on the config's `thresholds` and errored cases.
 3. Ask "Ready to deploy to dev?" and wait.
 4. On an explicit yes, and after section 3's pre-deploy steps, run `agents-cli deploy --project <id>`.
@@ -64,7 +64,7 @@ NEVER run `agents-cli deploy` without an explicit yes from the user. Done when t
 
 `agents-cli deploy` works on its own, without Terraform. For production, ask the user: one project (`agents-cli infra single-project`) or staging and prod behind CI/CD (`agents-cli infra cicd`, section 4).
 
-Before the first deploy, call the `skill` tool with `{"id": "google-agents-cli-observability"}` for the tier choice, unless `.agents-cli-spec.md` already has `## Observability`.
+Before the first deploy, call `skill({ id: "google-agents-cli-observability" })` for the tier choice, unless `.agents-cli-spec.md` already has `## Observability`.
 
 Before the first deploy to a project, run `agents-cli deploy --dry-run`: it prints the plan after read-only Google Cloud checks (Agent Runtime, Cloud Run, GKE) and the offline pre-flight checks, and exits non-zero if one fails. `--skip-preflight` skips those checks on a real deploy.
 
@@ -84,7 +84,7 @@ New projects default to Agent Identity on both targets; an older Cloud Run proje
 
 Done when the agent runs as that identity; on Agent Runtime, `deploy` prints it: `Agent Identity: principal://...` or `Service Account: <email>`.
 
-If `deploy` already ran before Terraform, leave Terraform unapplied: it owns the whole Agent Runtime resource, so a later apply leaves a second agent beside the first. Either delete the deployment with the user's ok and redo the steps above, or keep it and call the `skill` tool with `{"id": "google-agents-cli-observability"}` to set up telemetry by hand. <!-- remove when the CLI deploy/Terraform order check (wave 1) lands -->
+If `deploy` already ran before Terraform, leave Terraform unapplied: it owns the whole Agent Runtime resource, so a later apply leaves a second agent beside the first. Either delete the deployment with the user's ok and redo the steps above, or keep it and call `skill({ id: "google-agents-cli-observability" })` to set up telemetry by hand. <!-- remove when the CLI deploy/Terraform order check (wave 1) lands -->
 
 GKE is the exception: `deploy` runs its own targeted Terraform.
 
@@ -130,4 +130,4 @@ agents-cli run --url <base-url> --mode a2a "What can you do?"
 
 `run --url` handles auth, sessions and streaming; pass the base URL, not the card path. If an extension overrides `run`, prefix `AGENTS_CLI_DISABLE_OVERRIDES=1`. GKE services are internal: `kubectl port-forward` first, then use `http://127.0.0.1:8080`. Done when the deployed agent answers a prompt.
 
-To register the agent with Gemini Enterprise or Agent Registry, call the `skill` tool with `{"id": "google-agents-cli-publish"}`. When the user names a Gemini Enterprise app, publish right after the dev deploy and in the prod pipeline (*In CI/CD* there).
+To register the agent with Gemini Enterprise or Agent Registry, call `skill({ id: "google-agents-cli-publish" })`. When the user names a Gemini Enterprise app, publish right after the dev deploy and in the prod pipeline (*In CI/CD* there).

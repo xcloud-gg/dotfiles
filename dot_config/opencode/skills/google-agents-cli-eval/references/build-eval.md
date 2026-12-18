@@ -11,7 +11,7 @@ Use this when the user asks to build an eval suite, or to grow a dataset past th
 
 ## Case sources, in order
 
-1. Production traces, when the agent is deployed: real users' words beat invented ones. Ask the user first whether production text may enter the repository. If it may, call the `skill` tool with `{"id": "google-agents-cli-observability"}` and follow `../google-agents-cli-observability/references/quality-loop.md` (sampling, stripping sensitive data) and `../google-agents-cli-observability/references/content-capture.md` (retention).
+1. Production traces, when the agent is deployed: real users' words beat invented ones. Ask the user first whether production text may enter the repository. If it may, call `skill({ id: "google-agents-cli-observability" })` and follow `../google-agents-cli-observability/references/quality-loop.md` (sampling, stripping sensitive data) and `../google-agents-cli-observability/references/content-capture.md` (retention).
 2. Bug reports and tickets: one case per reported failure, in the reporter's words.
 3. 5 to 10 cases written by hand with the user, covering the spec's core tasks and success criteria.
 4. `agents-cli eval dataset synthesize`, steered toward those hand-written cases with `--instruction` and `--environment-context` (`references/user-simulation.md`). It writes traces for `eval grade`, not inference cases, and draws new scenarios on every run.

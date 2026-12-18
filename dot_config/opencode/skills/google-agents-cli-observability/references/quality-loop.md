@@ -13,10 +13,10 @@
 
 1. Sample beyond errors: recent, slow and poorly rated conversations, plus a random few; most bad answers return OK (*Sample conversations*).
 2. Write one line per problem, group the lines into named categories with counts, and reproduce and root-cause the top ones (*Find the failure categories*).
-3. Once the user agrees production text may enter the repository, for each confirmed failure, call the `skill` tool with `{"id": "google-agents-cli-eval"}` and add a case whose check a configured metric reads (*Turn a failure into an eval case*). The user approves any expected answer you draft.
+3. Once the user agrees production text may enter the repository, for each confirmed failure, call `skill({ id: "google-agents-cli-eval" })` and add a case whose check a configured metric reads (*Turn a failure into an eval case*). The user approves any expected answer you draft.
 4. Run the new case now: it must fail on the current agent. If it passes, rewrite the check.
 5. Fix the right thing: the agent, the metric, the dataset or the telemetry. Rerun until the case passes.
-6. Redeploy: call the `skill` tool with `{"id": "google-agents-cli-deploy"}` for its approval gate. Judge the fix only by conversations started after the redeploy (*Confirm the fix in production*).
+6. Redeploy: call `skill({ id: "google-agents-cli-deploy" })` for its approval gate. Judge the fix only by conversations started after the redeploy (*Confirm the fix in production*).
 
 Done when each confirmed failure has an eval case that failed before the fix and passes after it. <!-- remove when eval dataset reads BigQuery telemetry -->
 
@@ -63,7 +63,7 @@ Free text lands in Logging and BigQuery, so it falls under the content decision.
 
 ## Turn a failure into an eval case
 
-Call the `skill` tool with `{"id": "google-agents-cli-eval"}` for the dataset format, metrics and the eval loop. Per failure:
+Call `skill({ id: "google-agents-cli-eval" })` for the dataset format, metrics and the eval loop. Per failure:
 - Copy the user's words verbatim from the transcript. Keep the trace ID in the case ID so the case points back to its source, and skip traces already in the dataset.
 - Strip personal data, API keys, tokens and credentials from every turn, tool argument and tool result before the case lands in the repository.
 - Give it one or two checks the bad answer fails, in a field a metric in the eval config reads. A check no metric reads always passes, so the case can never fail.
@@ -166,7 +166,7 @@ agents-cli extension add google/adk-recipes#core/python/ambient-quality-agent \
 agents-cli install
 ```
 
-The extension adds an `aqua` command group, AQuA options on `infra single-project` and `deploy`, and an `agents-cli-aqua` skill: call the `skill` tool with `{"id": "agents-cli-aqua"}` before running it. Before installing:
+The extension adds an `aqua` command group, AQuA options on `infra single-project` and `deploy`, and an `agents-cli-aqua` skill: call `skill({ id: "agents-cli-aqua" })` before running it. Before installing:
 - Telemetry flows into the sink table (SKILL.md, section 1), and `gen_ai.agent.name` matches `Root agent name`. A mismatch reviews an empty window with no error.
 - The sink table name differs by target (`references/setup.md`).
 - The user accepts the cost: an Agent Runtime engine, one model call per sampled conversation (up to 1,000 per run), clustering and verification calls, BigQuery scans.

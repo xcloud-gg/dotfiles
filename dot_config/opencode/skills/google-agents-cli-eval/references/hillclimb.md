@@ -92,7 +92,7 @@ Keep a change only if cost or latency drops by more than its own noise, and trai
 - Caching: reuse a long, stable prefix (instructions, documents) across model calls.
 - Fewer turns and tool calls: merge tools the agent always calls together, and say when it has enough to answer.
 
-Before you pick a lever, read the framework's skill for this stage: the skill the project's guidance file (`AGENTS.md` (or the project's `CLAUDE.md`/`GEMINI.md`)) names. On ADK, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}` and read its `../google-agents-cli-adk-code/references/adk-python.md`, *Cost levers* (Go: `../google-agents-cli-adk-code/references/adk-go.md`, section 4, *Models*).
+Before you pick a lever, read the framework's skill for this stage: the skill the project's guidance file (`AGENTS.md` (or the project's `CLAUDE.md`/`GEMINI.md`)) names. On ADK, call `skill({ id: "google-agents-cli-adk-code" })` and read its `../google-agents-cli-adk-code/references/adk-python.md`, *Cost levers* (Go: `../google-agents-cli-adk-code/references/adk-go.md`, section 4, *Models*).
 
 ## Measure tokens and latency
 
@@ -100,7 +100,7 @@ No eval command reports tokens or latency per case. Measure on a fixed set of tr
 - The framework's skill gives the exact steps (ADK: the adk-code skill's `../google-agents-cli-adk-code/references/adk-eval.md`, *Measure tokens and latency*).
 - Tokens: sum the prompt, output and thinking tokens the framework reports per model call, and note the cached tokens. Caching and compaction only show on multi-turn sessions, so measure follow-up turns in the same session too.
 - Latency: time calls to an agent that is already running, so start-up isn't counted. Where the framework's local run includes start-up, measure on a dev deploy (next bullet) or subtract a start-up baseline.
-- Deployed to a dev environment: call the `skill` tool with `{"id": "google-agents-cli-observability"}` and read `../google-agents-cli-observability/references/verify-and-debug.md`, *Tokens and cost*.
+- Deployed to a dev environment: call `skill({ id: "google-agents-cli-observability" })` and read `../google-agents-cli-observability/references/verify-and-debug.md`, *Tokens and cost*.
 
 A dollar figure is tokens times the model's list price: label it an estimate.
 

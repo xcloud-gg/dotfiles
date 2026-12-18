@@ -1,6 +1,6 @@
 # ADK publish notes
 
-Prerequisites, A2A registration, the full flag set (`agents-cli publish gemini --help`) and Agent Registry live in the publish skill (call the `skill` tool with `{"id": "google-agents-cli-publish"}`). This page holds the ADK registration mode.
+Prerequisites, A2A registration, the full flag set (`agents-cli publish gemini --help`) and Agent Registry live in the publish skill (call `skill({ id: "google-agents-cli-publish" })`). This page holds the ADK registration mode.
 
 ## ADK registration
 

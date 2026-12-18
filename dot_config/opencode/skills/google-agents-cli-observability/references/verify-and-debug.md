@@ -176,7 +176,7 @@ LIMIT 20
 
 Per day: group by `DATE(timestamp)` instead. Templates without token labels (ADK Go): read the token attributes on the model spans. If the framework's skill warns that a model call can log twice, check one conversation's row count first.
 
-To cut cost while keeping answer quality, call the `skill` tool with `{"id": "google-agents-cli-eval"}` and follow `../google-agents-cli-eval/references/hillclimb.md`, *Cost or latency goal*.
+To cut cost while keeping answer quality, call `skill({ id: "google-agents-cli-eval" })` and follow `../google-agents-cli-eval/references/hillclimb.md`, *Cost or latency goal*.
 
 ## Troubleshooting
 

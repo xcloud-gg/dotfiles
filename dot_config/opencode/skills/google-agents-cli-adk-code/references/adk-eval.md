@@ -1,6 +1,6 @@
 # ADK eval notes
 
-The eval loop, datasets, metrics and the scores gate live in the eval skill (call the `skill` tool with `{"id": "google-agents-cli-eval"}`). This page holds what differs for an ADK agent.
+The eval loop, datasets, metrics and the scores gate live in the eval skill (call `skill({ id: "google-agents-cli-eval" })`). This page holds what differs for an ADK agent.
 
 ## `App` name
 

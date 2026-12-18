@@ -19,7 +19,7 @@ First-party extensions live in the `core/` folder of the `google/agents-cli-exte
 - Before you recommend a deployment target or write the spec, read in that folder:
   - `template/.template/templateconfig.yaml`: its `description` names the supported targets; `deployment_targets` lists every target that scaffolds, degraded ones included.
   - The framework's skill, `template/.agents/skills/<name>/SKILL.md`, and any `samples.md` under its `references/` directory if present: the capabilities its samples cover and its limits.
-- Scaffold it with `--agent google/agents-cli-extensions/core/<folder>/template` (call the `skill` tool with `{"id": "google-agents-cli-scaffold"}`). The generated guidance file then names the framework's skill.
+- Scaffold it with `--agent google/agents-cli-extensions/core/<folder>/template` (call `skill({ id: "google-agents-cli-scaffold" })`). The generated guidance file then names the framework's skill.
 - No folder matches the framework the user wants: say so and offer ADK.
 - No network: ask the user for the template reference.
 

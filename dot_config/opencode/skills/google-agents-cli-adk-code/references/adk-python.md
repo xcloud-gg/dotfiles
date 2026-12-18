@@ -197,7 +197,7 @@ Local memory: `InMemoryMemoryService` forgets on restart. `SqliteMemoryService` 
 
 `App` (`google.adk.apps`) wraps the root agent with app-wide config; keep its name equal to the agent directory (`references/adk-eval.md`). To run it in code, pass `app=` to `Runner` or `InMemoryRunner` rather than `agent=`, so plugins and app config apply (example in `references/adk-deploy.md`, BigQuery remote function). Resumability is section 5.
 
-Measure each lever before keeping it: call the `skill` tool with `{"id": "google-agents-cli-eval"}` and follow its `../google-agents-cli-eval/references/hillclimb.md`, *Cost or latency goal*; count tokens as `references/adk-eval.md`, *Measure tokens and latency*, shows. Change the model tier only with the user's agreement.
+Measure each lever before keeping it: call `skill({ id: "google-agents-cli-eval" })` and follow its `../google-agents-cli-eval/references/hillclimb.md`, *Cost or latency goal*; count tokens as `references/adk-eval.md`, *Measure tokens and latency*, shows. Change the model tier only with the user's agreement.
 
 - Implicit caching: Gemini 2.5 and later discount a repeated prompt prefix with no config. A `{key}` in `instruction` whose value changes breaks that prefix.
 - `static_instruction` on `Agent`: sent verbatim as the system instruction. Once set, `instruction` moves to a user turn before the latest message, so put fixed rules in `static_instruction` and `{key}` parts in `instruction`.

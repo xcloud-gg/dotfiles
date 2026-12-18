@@ -9,9 +9,9 @@ description: Use when publishing a deployed agent to Gemini Enterprise or Agent 
 
 Run `agents-cli info` first: it prints the language and deployment target the sections below key off.
 
-Before checking the prerequisites, read the framework's skill for this stage: the skill the project's guidance file (`AGENTS.md` (or the project's `CLAUDE.md`/`GEMINI.md`)) names. On ADK, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}` and read its `../google-agents-cli-adk-code/references/adk-publish.md`. If the `skill` tool is unavailable, read its `SKILL.md` at `../<skill-id>/SKILL.md` for a sibling skill, or `.opencode/skills/<skill-id>/SKILL.md` / `.agents/skills/<skill-id>/SKILL.md` for an extension skill.
+Before checking the prerequisites, read the framework's skill for this stage: the skill the project's guidance file (`AGENTS.md` (or the project's `CLAUDE.md`/`GEMINI.md`)) names. On ADK, call `skill({ id: "google-agents-cli-adk-code" })` and read its `../google-agents-cli-adk-code/references/adk-publish.md`. If the `skill` tool is unavailable, read its `SKILL.md` at `../<skill-id>/SKILL.md` for a sibling skill, or `.opencode/skills/<skill-id>/SKILL.md` / `.agents/skills/<skill-id>/SKILL.md` for an extension skill.
 
-Optional, after a deploy: `agents-cli publish gemini` registers the agent with a Gemini Enterprise app (the Console now calls it a Gemini app). `publish gemini-enterprise` still works as a hidden alias. `agents-cli publish gemini --help` lists every flag and its env var. Not deployed yet: call the `skill` tool with `{"id": "google-agents-cli-deploy"}`.
+Optional, after a deploy: `agents-cli publish gemini` registers the agent with a Gemini Enterprise app (the Console now calls it a Gemini app). `publish gemini-enterprise` still works as a hidden alias. `agents-cli publish gemini --help` lists every flag and its env var. Not deployed yet: call `skill({ id: "google-agents-cli-deploy" })`.
 
 Done when `publish` prints the registered agent and the user confirms it answers in the Gemini Enterprise app.
 

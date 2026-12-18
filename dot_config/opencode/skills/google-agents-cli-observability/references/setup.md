@@ -102,7 +102,7 @@ BigQuery jobs run in the dataset's region (`var.region`), so pass `bq --location
 
 ## Hand-written apps
 
-Bring the app under agents-cli first if you can (call the `skill` tool with `{"id": "google-agents-cli-scaffold"}` for `scaffold enhance`): it gets the template's telemetry and Terraform. Otherwise export OTLP to `telemetry.googleapis.com` with ADC; the `opentelemetry-exporter-gcp-*` packages are deprecated. Then instrument the model SDK (`opentelemetry-instrumentation-google-genai`) and the framework, and set the env vars above.
+Bring the app under agents-cli first if you can (call `skill({ id: "google-agents-cli-scaffold" })` for `scaffold enhance`): it gets the template's telemetry and Terraform. Otherwise export OTLP to `telemetry.googleapis.com` with ADC; the `opentelemetry-exporter-gcp-*` packages are deprecated. Then instrument the model SDK (`opentelemetry-instrumentation-google-genai`) and the framework, and set the env vars above.
 
 ```python
 import google.auth
@@ -130,7 +130,7 @@ provider.add_span_processor(
 trace.set_tracer_provider(provider)
 ```
 
-Go uses `otlptracehttp` the same way; `observability.go` in an `adk_go` scaffold is a working example. If the framework has its own Cloud export switch, use that instead: its skill names it (for `google-adk`, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}`).
+Go uses `otlptracehttp` the same way; `observability.go` in an `adk_go` scaffold is a working example. If the framework has its own Cloud export switch, use that instead: its skill names it (for `google-adk`, call `skill({ id: "google-agents-cli-adk-code" })`).
 
 ## Deployed before Terraform
 

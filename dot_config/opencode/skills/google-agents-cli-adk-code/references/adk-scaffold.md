@@ -1,6 +1,6 @@
 # ADK scaffold notes
 
-The scaffold procedure, its approval gate and the flags live in the scaffold skill (call the `skill` tool with `{"id": "google-agents-cli-scaffold"}`) and in `agents-cli scaffold create --help`. This page holds the ADK part: which template, session storage, and which files are yours.
+The scaffold procedure, its approval gate and the flags live in the scaffold skill (call `skill({ id: "google-agents-cli-scaffold" })`) and in `agents-cli scaffold create --help`. This page holds the ADK part: which template, session storage, and which files are yours.
 
 ## Templates
 

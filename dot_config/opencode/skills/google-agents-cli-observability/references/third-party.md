@@ -19,7 +19,7 @@ Spans carry no prompt text by default. A tool that shows prompts needs text in s
 | Monocle, Freeplay | OpenTelemetry | |
 | AgentOps | Its own SDK | Replaces the native telemetry; Cloud Trace stops |
 
-Follow the tool's own OpenTelemetry page for the endpoint and auth header. Keep its API key in Secret Manager (call the `skill` tool with `{"id": "google-agents-cli-deploy"}` for secrets), not in code.
+Follow the tool's own OpenTelemetry page for the endpoint and auth header. Keep its API key in Secret Manager (call `skill({ id: "google-agents-cli-deploy" })` for secrets), not in code.
 
 ## Where to add the exporter
 
@@ -40,7 +40,7 @@ trace.get_tracer_provider().add_span_processor(BatchSpanProcessor(OTLPSpanExport
 
 If `get_tracer_provider()` has no `add_span_processor`, no provider is installed yet: Cloud export is off or runs later. Create a `TracerProvider` yourself (`references/setup.md`, *Hand-written apps*) with the tool's exporter.
 
-Add the exporter package (`opentelemetry-exporter-otlp-proto-http`) to the project's dependencies and set the variables on the deployed service too, not only in the local shell: a local install can pass while the deployed agent sends nothing. The headers variable holds the API key, so store it as a secret and mount it, never as a plain env var or in `service.tf`: `agents-cli deploy --secrets "OTEL_EXPORTER_OTLP_TRACES_HEADERS=TOOL_HEADERS"` on Agent Runtime and Cloud Run (call the `skill` tool with `{"id": "google-agents-cli-deploy"}` for the grant).
+Add the exporter package (`opentelemetry-exporter-otlp-proto-http`) to the project's dependencies and set the variables on the deployed service too, not only in the local shell: a local install can pass while the deployed agent sends nothing. The headers variable holds the API key, so store it as a secret and mount it, never as a plain env var or in `service.tf`: `agents-cli deploy --secrets "OTEL_EXPORTER_OTLP_TRACES_HEADERS=TOOL_HEADERS"` on Agent Runtime and Cloud Run (call `skill({ id: "google-agents-cli-deploy" })` for the grant).
 
 ## Verify
 

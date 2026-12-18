@@ -6,7 +6,7 @@ Run batch inference over BigQuery table rows by exposing the Cloud Run agent as 
 
 This HTTP contract is defined by BigQuery remote functions and is only needed for calling the agent from BigQuery SQL. BigQuery sends `{"calls": [["row1"], ["row2"], ...], "caller": "..."}` and expects `{"replies": ["...", "..."]}` in the same order. Mount the handler on a dedicated `POST` path (for example `POST /bq`) and point `remote_function_options.endpoint` at that URL so it doesn't collide with the agent's root routes.
 
-The framework's skill gives the invocation call for `invoke_agent` below. On ADK, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}` and read `../google-agents-cli-adk-code/references/adk-deploy.md`: it has the handler in Python and Go.
+The framework's skill gives the invocation call for `invoke_agent` below. On ADK, call `skill({ id: "google-agents-cli-adk-code" })` and read `../google-agents-cli-adk-code/references/adk-deploy.md`: it has the handler in Python and Go.
 
 ## Python handler
 

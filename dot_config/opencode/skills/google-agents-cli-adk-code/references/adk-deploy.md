@@ -1,6 +1,6 @@
 # ADK deploy notes
 
-Target choice, the approval gate, infrastructure, secrets and IAM live in the deploy skill (call the `skill` tool with `{"id": "google-agents-cli-deploy"}`). This page holds what the ADK templates add.
+Target choice, the approval gate, infrastructure, secrets and IAM live in the deploy skill (call `skill({ id: "google-agents-cli-deploy" })`). This page holds what the ADK templates add.
 
 ## What the container serves
 
@@ -28,7 +28,7 @@ ADK Java, Kotlin and TypeScript deploy to Cloud Run only. TypeScript serves the 
 
 When the manifest's `framework:` is `google-adk`, `agents-cli deploy` declares the ADK `class_methods` contract on the engine. The platform SDK, the console playground and ADK registration with Gemini read it to call the engine. Python takes the list from `AdkApp.register_operations`; Go declares `async_create_session`, `async_get_session`, `async_list_sessions`, `async_delete_session`, `async_stream_query` and `streaming_agent_run_with_events`.
 
-Any other framework value drops the class methods, and with them the console playground and ADK registration. To change the label (`deploy --framework`, plus Terraform's own copy), call the `skill` tool with `{"id": "google-agents-cli-deploy"}`.
+Any other framework value drops the class methods, and with them the console playground and ADK registration. To change the label (`deploy --framework`, plus Terraform's own copy), call `skill({ id: "google-agents-cli-deploy" })`.
 
 ## Event-driven agents
 
@@ -36,7 +36,7 @@ Python adds the routes with `trigger_sources` (`references/adk-python.md`, secti
 
 ## BigQuery remote function
 
-The deploy skill holds the batch-inference contract, the `POST /bq` route and the Terraform (call the `skill` tool with `{"id": "google-agents-cli-deploy"}`). Fill its `invoke_agent` for ADK Python:
+The deploy skill holds the batch-inference contract, the `POST /bq` route and the Terraform (call `skill({ id: "google-agents-cli-deploy" })`). Fill its `invoke_agent` for ADK Python:
 
 ```python
 from google.adk.runners import InMemoryRunner

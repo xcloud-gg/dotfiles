@@ -15,7 +15,7 @@ Turns the user's idea into an approved `.agents-cli-spec.md`. Use the full playb
 
 ## The gate
 
-Clone, scaffold and write code only after the user approves the spec. Finding matching recipes is part of design. When the design matches the trigger list in `SKILL.md` section 2, on an ADK project or once the user picks ADK Python for a new one, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}` and read its `../google-agents-cli-adk-code/references/recipes.md` before your next reply. Name the matching recipe in that reply, even when it is only a question. No match: skip both. On another framework, read its extension's skill before the spec (`references/extension.md`, *Find a first-party extension*).
+Clone, scaffold and write code only after the user approves the spec. Finding matching recipes is part of design. When the design matches the trigger list in `SKILL.md` section 2, on an ADK project or once the user picks ADK Python for a new one, call `skill({ id: "google-agents-cli-adk-code" })` and read its `../google-agents-cli-adk-code/references/recipes.md` before your next reply. Name the matching recipe in that reply, even when it is only a question. No match: skip both. On another framework, read its extension's skill before the spec (`references/extension.md`, *Find a first-party extension*).
 
 ## Rounds
 
@@ -36,7 +36,7 @@ Done when every branch is visited and nothing is silently assumed. The spec appr
 SKILL.md section 2 sets the question rules. Add these when they apply:
 
 - New project: the stack question comes last, after the problem, tools, data and limits. Recommend from what you learned: ADK Python by default, ADK Go when the team runs Go services, experimental ADK Java, Kotlin or TypeScript when the team runs on the JVM or Node.js, or another framework's first-party extension when they already have code in that framework or rule out ADK.
-- Target now: record it under `## Deployment`. Leave CI/CD for later: when the user sets it up, call the `skill` tool with `{"id": "google-agents-cli-deploy"}`; its section 4 asks the runner, repository and visibility.
+- Target now: record it under `## Deployment`. Leave CI/CD for later: when the user sets it up, call `skill({ id: "google-agents-cli-deploy" })`; its section 4 asks the runner, repository and visibility.
 
 Drop features that don't serve the stated purpose.
 
@@ -57,7 +57,7 @@ For a non-trivial agent, present 2-3 architectures with their trade-offs and end
 - Capabilities the scaffold doesn't ship (the trigger list in `SKILL.md`). On ADK Python, each comes from a recipe. List every match in the spec, even when it is deferred, and keep a stated need as a need rather than downgrading it to a plain tool call.
 - Prototype first (recommended) or a deployment target now.
 
-Once the stack is known, base each recommendation on that framework's own guidance and name the page in the spec. On ADK, call the `skill` tool with `{"id": "google-agents-cli-adk-code"}`: its step 5 says where adk.dev keeps the guidance for each choice.
+Once the stack is known, base each recommendation on that framework's own guidance and name the page in the spec. On ADK, call `skill({ id: "google-agents-cli-adk-code" })`: its step 5 says where adk.dev keeps the guidance for each choice.
 
 ## Scope
 
