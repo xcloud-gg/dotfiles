@@ -2,8 +2,7 @@
 name: Debian Hyprland Build
 description: Rebuild, update, or repair the Debian 13 + Hyprland 0.55 + Dux 2.1 workstation on loki, including backports/Dux/Google repos, DMS setup, NetworkManager handoff, X13 hardware, green borders, and recovery.
 metadata:
-  opencode:
-    autoinvoke: false
+  opencode/autoinvoke: false
 ---
 
 # Debian Hyprland build (loki)
