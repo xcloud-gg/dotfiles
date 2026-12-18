@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.local.md"],
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "~/.ssh/id_*", "effect": "deny" },
+    { "action": "read", "resource": "~/.ssh/*_ed25519", "effect": "deny" },
+    { "action": "read", "resource": "~/.ssh/*_ed25519_sk", "effect": "deny" },
+    { "action": "read", "resource": "~/.ssh/xcloud-keys-signing", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/sops/age/**", "effect": "deny" },
+    { "action": "shell", "resource": "xcloud-approve *", "effect": "deny" },
+    { "action": "shell", "resource": "*/xcloud-approve *", "effect": "deny" },
+    { "action": "shell", "resource": "*publish.sh*", "effect": "deny" },
+    { "action": "shell", "resource": "*tools/build.sh*", "effect": "deny" },
+    { "action": "shell", "resource": "ssh-keygen -Y sign*", "effect": "deny" },
+    { "action": "shell", "resource": "git commit -S*", "effect": "deny" },
+    { "action": "shell", "resource": "git tag -s*", "effect": "deny" },
+    { "action": "shell", "resource": "git push --force*", "effect": "deny" },
+    { "action": "shell", "resource": "git push -f*", "effect": "deny" }
+  ]
+}

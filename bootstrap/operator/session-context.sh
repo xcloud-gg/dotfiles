@@ -1,13 +1,11 @@
 #!/bin/bash
-# session-context.sh — SessionStart hook of the operator Claude workspace (~/xcloud/operator).
-# Syncs both repositories (xcloud-sync), then prints a short digest that Claude Code adds to the session:
-# docs and state revisions, proposals waiting for the operator's signature, every agent's phase, and open
-# hand-offs to the operator. Points to files instead of pasting them; stays under the 10,000-character
-# hook limit; never fails the session.
+# session-context.sh — operator context helper for the OpenCode operator workspace (~/xcloud/operator).
+# Syncs both repositories (xcloud-sync), then prints a short digest for the session: docs and state
+# revisions, proposals waiting for the operator's signature, every agent's phase, and open hand-offs to
+# the operator. Points to files instead of pasting them; never fails the session.
 set -uo pipefail
 XC=${XCLOUD_HOME:-$HOME/xcloud}
 D=$XC/xcloud-docs S=$XC/xcloud-state MAX=8000
-cat >/dev/null 2>&1 || true   # hook input (unused)
 field() { sed -n "s/^$1:[[:space:]]*\([^#]*[^[:space:]#]\).*/\1/p" "$2" 2>/dev/null | head -n1; }
 out=$(
   echo "## xcloud operator context ($(date -Is), $(hostname -s))"
