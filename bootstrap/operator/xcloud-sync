@@ -1,6 +1,6 @@
 #!/bin/bash
 # xcloud-sync — bring the operator's checkouts of xc0-sh/xcloud-docs and xc0-sh/xcloud-state up to date.
-# Installed to ~/.local/bin by `install.sh operator`; also run by the operator workspace's SessionStart hook.
+# Installed to ~/.local/bin by `install.sh operator`; also run by the operator workspace's session-context helper.
 #   docs:  fast-forward main only across commits signed by a key in ~/.config/xcloud/docs.allowed_signers
 #          (the same rule the agent hosts' xcloud-repo-sync applies). Before main is published, the checkout
 #          stays on the unsigned import branch and says so.

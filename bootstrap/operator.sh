@@ -7,23 +7,22 @@
 #   --signer-key "KEY"       the operator's git commit-signing PUBLIC key that xcloud-docs main must be signed
 #   --fingerprint SHA256:…   with, and its fingerprint typed from your own records. Default: your own
 #                            git user.signingkey (you confirm its fingerprint).
-#   --claude-version V       stable (default), latest, or X.Y.Z
 #
-# Does, idempotently: git/gh/jq/python3-yaml/ssh-keygen; Claude Code; gh login; SSH commit signing check;
-# ~/xcloud/{xcloud-docs,xcloud-state} (docs only across signed commits — xcloud-sync); xcloud-sync and
-# xcloud-approve on PATH; the operator Claude workspace ~/xcloud/operator (CLAUDE.md, SessionStart hook).
+# Does, idempotently: git/gh/jq/python3-yaml/ssh-keygen; OpenCode v2 presence check; gh login; SSH commit
+# signing check; ~/xcloud/{xcloud-docs,xcloud-state} (docs only across signed commits — xcloud-sync);
+# xcloud-sync and xcloud-approve on PATH; the operator OpenCode workspace ~/xcloud/operator (AGENTS.md,
+# opencode.jsonc permissions, context command).
 # It never creates, reads, or moves a private key, and never applies the desktop dotfiles.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=lib.sh
 . "$HERE/lib.sh"
-XC=$HOME/xcloud SKEY="" SFPR="" CV=stable
+XC=$HOME/xcloud SKEY="" SFPR=""
 while [[ $# -gt 0 ]]; do
   case $1 in
     --dir) XC=${2:?}; shift 2 ;;
     --signer-key) SKEY=${2:?}; shift 2 ;;
     --fingerprint) SFPR=${2:?}; shift 2 ;;
-    --claude-version) CV=${2:?}; shift 2 ;;
     *) sed -n '2,15p' "$0"; exit 2 ;;
   esac
 done
@@ -35,7 +34,10 @@ say "packages"
 pkgs git gh jq curl ca-certificates openssh-client python3 python3-yaml \
   -- git github-cli jq curl ca-certificates openssh python python-yaml
 
-install_claude "$CV"
+say "OpenCode v2"
+if command -v opencode &>/dev/null; then :
+elif [[ -x $HOME/.opencode/bin/opencode ]]; then export PATH="$HOME/.opencode/bin:$PATH"
+else warn "OpenCode v2 not found — install it: curl -fsSL https://opencode.ai/v2/install | bash"; fi
 export PATH="$HOME/.local/bin:$PATH"
 
 say "GitHub login (gh)"
@@ -86,18 +88,23 @@ XCLOUD_HOME=$XC xcloud-sync
 if [[ -f $XC/xcloud-docs/tools/xcloud-approve ]]; then ln -sfn "$XC/xcloud-docs/tools/xcloud-approve" "$HOME/.local/bin/xcloud-approve"
 else echo "xcloud-approve: not in this revision of xcloud-docs yet (arrives with the first approved proposal; until then run it from the proposal checkout)"; fi
 
-say "operator Claude workspace $XC/operator"
-install -d "$XC/operator/.claude/hooks"
-install -m 0644 "$HERE/operator/CLAUDE.md" "$XC/operator/CLAUDE.md"
-install -m 0755 "$HERE/operator/session-context.sh" "$XC/operator/.claude/hooks/session-context.sh"
-sed "s|@XC@|$XC|g" "$HERE/operator/settings.json" >"$XC/operator/.claude/settings.json.new"
-jq empty "$XC/operator/.claude/settings.json.new" && mv "$XC/operator/.claude/settings.json.new" "$XC/operator/.claude/settings.json"
-[[ -f $XC/operator/CLAUDE.local.md ]] || printf '# Personal notes (never overwritten by the installer)\n' >"$XC/operator/CLAUDE.local.md"
-XCLOUD_HOME=$XC "$XC/operator/.claude/hooks/session-context.sh" </dev/null | head -n 25
+say "operator OpenCode workspace $XC/operator"
+install -d "$XC/operator/.opencode/commands"
+sed "s|@XC@|$XC|g" "$HERE/operator/AGENTS.md" >"$XC/operator/AGENTS.md.new"
+mv "$XC/operator/AGENTS.md.new" "$XC/operator/AGENTS.md"
+sed "s|@XC@|$XC|g" "$HERE/operator/opencode.jsonc" >"$XC/operator/opencode.jsonc.new"
+jq empty "$XC/operator/opencode.jsonc.new" && mv "$XC/operator/opencode.jsonc.new" "$XC/operator/opencode.jsonc"
+sed "s|@XC@|$XC|g" "$HERE/operator/context.md" >"$XC/operator/.opencode/commands/context.md.new"
+mv "$XC/operator/.opencode/commands/context.md.new" "$XC/operator/.opencode/commands/context.md"
+install -m 0755 "$HERE/operator/session-context.sh" "$XC/operator/session-context.sh"
+[[ -f $XC/operator/CLAUDE.local.md && ! -f $XC/operator/AGENTS.local.md ]] && mv "$XC/operator/CLAUDE.local.md" "$XC/operator/AGENTS.local.md"
+[[ -f $XC/operator/AGENTS.local.md ]] || printf '# Personal notes (never overwritten by the installer)\n' >"$XC/operator/AGENTS.local.md"
+rm -rf "$XC/operator/.claude" "$XC/operator/CLAUDE.md"   # retired Claude Code layout
+XCLOUD_HOME=$XC "$XC/operator/session-context.sh" </dev/null | head -n 25
 
 cat <<NEXT
 
-Done. Start the operator assistant:   cd $XC/operator && claude
+Done. Start the operator assistant:   cd $XC/operator && opencode
 Refresh the checkouts any time:        xcloud-sync
-Approve a proposal (you, not Claude):  xcloud-approve <sha>
+Approve a proposal (you, not the assistant):  xcloud-approve <sha>
 NEXT

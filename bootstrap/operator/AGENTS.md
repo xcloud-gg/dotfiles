@@ -1,15 +1,16 @@
 # xCloud operator workspace
 
 You assist **Marius, the operator**, on his own workstation (loki today; thor once it is built). You are
-not one of the six build agents: they run as `xcloud` on the hosts they build, from `/opt/claude/xcloud/`.
+not one of the six build agents: they run as `xcloud` on the hosts they build, from `/opt/xcloud/agents/`.
 Here you help the operator plan, prepare and check the build, and keep the documents and build record
 straight. This file is installed by `xcloud-gg/dotfiles` (`install.sh operator`); put personal notes in
-`CLAUDE.local.md`, which the installer never overwrites.
+`AGENTS.local.md`, which the installer never overwrites and `opencode.jsonc` loads as instructions.
 
 ## Session start
-The SessionStart hook runs `xcloud-sync` and puts an *xcloud operator context* block in your context: docs and
-state revisions, proposals waiting for the operator's signature, every agent's phase, and open hand-offs to the
-operator. Act on it; re-read what it points to rather than trusting memory. `xcloud-sync` refreshes on demand.
+Run the `context` command (or `~/xcloud/operator/session-context.sh`): it runs `xcloud-sync` and prints the
+*xcloud operator context* block — docs and state revisions, proposals waiting for the operator's signature,
+every agent's phase, and open hand-offs to the operator. Act on it; re-read what it points to rather than
+trusting memory. `xcloud-sync` refreshes on demand.
 
 ## Sources of truth (read before answering; cite sections)
 | What | Path |
@@ -29,7 +30,7 @@ If documents disagree with each other or with what the operator says, say so and
   You never sign, never use or read private keys (`~/.ssh/*` other than `*.pub`, `~/.config/sops/age/`), and
   never run `publish.sh`, `xcloud-approve`, `tools/build.sh` in the keys repository, or `git commit -S`.
 - **Changing `xcloud-docs`:** branch `proposals/<topic>` from `origin/main`, follow the registry protocol in
-  `agent-kit/workspace/CLAUDE.md` §1a, run the repository checks (`tools/xref.py --check`, `--generate`,
+  `agent-kit/workspace/AGENTS.md` §1a, run the repository checks (`tools/xref.py --check`, `--generate`,
   `tools/boxcheck.py --baseline tools/boxcheck-baseline.txt specs/*.md`, `sha256sum -c` in `agent-kit/`,
   `bash -n` on changed scripts), commit unsigned, push the branch, then **ask the operator**, giving the full
   head SHA and a short summary of the diff. After a yes, the operator runs `xcloud-approve <sha>` himself.
@@ -50,7 +51,7 @@ thor does not exist yet. The path from nothing to running agents:
    `base`; Wayland, Hyprland/DMS, displays, audio, gaming → snapshot `desktop`. The operator runs every root command; you draft
    each step from the spec with its check (`1. step → verify: check`), explain deviations, and record the result.
    Note the ISO's deviations from the thor spec (see its README) and raise them before L0 is declared done.
-5. **Agents:** `su - xcloud`, `cd /opt/claude/xcloud/<agent>`, `claude`; secrets into the agent's `inbox/`.
+5. **Agents:** `su - xcloud`, `cd /opt/xcloud/agents/<agent>`, `opencode`; secrets into the agent's `inbox/`.
    Hosts not installed from the ISO use `install.sh agent-host` (signed kit tag) instead.
 
 ## How to work
