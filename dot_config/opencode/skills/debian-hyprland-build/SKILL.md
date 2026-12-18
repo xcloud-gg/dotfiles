@@ -64,8 +64,11 @@ Never print `/etc/network/interfaces`: it contains the Wi-Fi PSK.
    ```sh
    dms setup headless --compositor hyprland --terminal kitty --skip-existing
    ```
-   Then keep the X13 overrides at the end of `~/.config/hypr/hyprland.lua`:
-   eDP-1 1920x1200@60 scale 1.25, `kb_layout = "no"`, touch/tablet output eDP-1.
+   Then keep the X13 overrides in the chezmoi-managed host profile
+   `~/.local/share/chezmoi/dot_config/hypr/xcloud/hardware.lua.tmpl`
+   (rendered to `~/.config/hypr/xcloud/hardware.lua`, required after the
+   `dms.*` lines): eDP-1 1920x1200@60 scale 1.25, `kb_layout = "no"`,
+   touch/tablet output eDP-1.
 5. **Green borders.** Keep this after all `require("dms.*")` lines:
    ```lua
    hl.config({
@@ -127,8 +130,10 @@ Never print `/etc/network/interfaces`: it contains the Wi-Fi PSK.
 - `apt install -t trixie-backports` can upgrade dependencies; if
   `gir1.2-atk-1.0` conflicts, install `gir1.2-atk-1.0/trixie-backports`.
 - The OBS Quickshell package is deprecated; keep the Debian pin.
-- `dms setup` owns `dms/*.lua`; put custom input/borders in `hyprland.lua`
-  **after** the requires, and custom binds in `dms/binds-user.lua`.
+- `dms setup` owns `dms/*.lua`; put shared custom input/borders in
+  `hyprland.lua` **after** the requires, machine hardware in
+  `dot_config/hypr/xcloud/hardware.lua.tmpl`, and custom binds in
+  `dms/binds-user.lua`.
 - `dms setup` skips non-empty files; back up before forcing.
 - Dux greeter is default and verified; restore
   `/etc/greetd/config.toml.tuigreet` and restart `greetd` if a future update

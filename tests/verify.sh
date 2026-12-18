@@ -14,6 +14,8 @@ check_file() { [[ -f $1 ]] && ok "$1" || bad "missing $1"; }
 for f in \
   dot_bashrc dot_gitconfig dot_config/hypr/hyprland.lua \
   dot_config/hypr/xcloud/binds.lua \
+  dot_config/hypr/xcloud/hardware.lua.tmpl \
+  dot_config/uwsm/env.tmpl \
   dot_config/gtk-3.0/gtk.css dot_config/gtk-4.0/gtk.css \
   dot_config/gtk-3.0/settings.ini \
   dot_config/qt6ct/qt6ct.conf.tmpl \
@@ -118,6 +120,25 @@ grep -q 'active_border = "rgb(00ff00)"' dot_config/hypr/hyprland.lua \
   && ok "literal green borders" || bad "green border override missing"
 grep -q 'pcall(require, "xcloud.binds")' dot_config/hypr/hyprland.lua \
   && ok "xcloud binds loaded" || bad "xcloud binds not required"
+grep -q 'pcall(require, "xcloud.hardware")' dot_config/hypr/hyprland.lua \
+  && ok "host hardware profile loaded" || bad "host hardware profile not required"
+if grep -qE 'eDP-1|ThinkPad X13|kb_layout = "no"' dot_config/hypr/hyprland.lua; then
+  bad "host-specific hardware leaked into shared hyprland.lua"
+else
+  ok "shared hyprland.lua has no host-specific hardware"
+fi
+grep -q 'eq .chezmoi.hostname "loki"' dot_config/hypr/xcloud/hardware.lua.tmpl \
+  && grep -q 'eDP-1' dot_config/hypr/xcloud/hardware.lua.tmpl \
+  && grep -q 'eq .chezmoi.hostname "thor"' dot_config/hypr/xcloud/hardware.lua.tmpl \
+  && ok "hardware template has loki and thor host profiles" \
+  || bad "hardware template host profiles missing"
+grep -q 'eq .chezmoi.hostname "loki"' dot_config/uwsm/env.tmpl \
+  && grep -q 'LIBVA_DRIVER_NAME=iHD' dot_config/uwsm/env.tmpl \
+  && grep -q 'eq .chezmoi.hostname "thor"' dot_config/uwsm/env.tmpl \
+  && grep -q 'NVD_BACKEND=direct' dot_config/uwsm/env.tmpl \
+  && grep -q 'GBM_BACKEND=nvidia-drm' dot_config/uwsm/env.tmpl \
+  && ok "session env template has loki and thor GPU profiles" \
+  || bad "session env template host profiles missing"
 grep -q 'SUPER + ALT + H' dot_config/hypr/xcloud/binds.lua \
   && ok "cheatsheet bind" || bad "cheatsheet bind missing"
 grep -q 'SUPER + ALT + K' dot_config/hypr/xcloud/binds.lua \
@@ -345,6 +366,11 @@ if command -v chezmoi >/dev/null 2>&1; then
     bad "staged apply failed"
   elif [[ ! -f $ihome/.bashrc ]]; then
     bad "staged apply deployed no managed file"
+  elif [[ ! -f $ihome/.config/hypr/xcloud/hardware.lua || ! -f $ihome/.config/uwsm/env ]]; then
+    bad "staged apply did not render host profile templates"
+  elif ! grep -q 'Rendered by chezmoi' "$ihome/.config/hypr/xcloud/hardware.lua" \
+      || ! grep -q 'export MOZ_ENABLE_WAYLAND=1' "$ihome/.config/uwsm/env"; then
+    bad "staged apply rendered host profiles incorrectly"
   elif [[ -e $ihome/.config/hypr/dms/colors.lua || -e $ihome/.config/opencode/service.json ]]; then
     bad "ignored source file reached the destination"
   else

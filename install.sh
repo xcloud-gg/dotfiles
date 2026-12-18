@@ -5,7 +5,7 @@
 #
 # MODE (asked for when omitted on a terminal):
 #   dotfiles    this repository's Hyprland/DMS dotfiles for the current user, through chezmoi (default)
-#   operator    operator workstation (loki today, thor later): gh, Claude Code, ~/xcloud with xcloud-docs and
+#   operator    operator workstation (loki, thor): gh, Claude Code, ~/xcloud with xcloud-docs and
 #               xcloud-state kept current (signed commits only), xcloud-approve, and an operator Claude
 #               workspace that loads the current build state at every session start
 #   agent-host  an xCloud agent host NOT installed from the live ISO: fetches the agent kit from a signed

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# xcloud-dots — manage this machine's Hyprland/DMS dotfiles and green theme.
+# xcloud-dots — manage this xCloud machine's Hyprland/DMS dotfiles and green theme.
 #
 #   xcloud-dots apply            apply the chezmoi source to $HOME
 #   xcloud-dots update           fetch origin/main, then apply (clean local commits included)

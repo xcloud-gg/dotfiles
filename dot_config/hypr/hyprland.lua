@@ -87,21 +87,10 @@ pcall(require, "xcloud.binds")
 require("dms.binds-user")
 require("dms.windowrules")
 
--- ThinkPad X13 Yoga Gen 2 hardware overrides (keep after the dms requires)
-hl.monitor({
-	output = "eDP-1",
-	mode = "preferred",
-	position = "auto",
-	scale = 1.25,
-})
-
-hl.config({
-	input = {
-		kb_layout = "no",
-		touchdevice = { output = "eDP-1" },
-		tablet = { output = "eDP-1" },
-	},
-})
+-- Host hardware overrides, rendered from xcloud/hardware.lua.tmpl by chezmoi
+-- (loki panel/touch/keyboard; desktop defaults on thor). Keep after the dms
+-- requires so DMS modules load first.
+pcall(require, "xcloud.hardware")
 
 -- Solid green window/group borders (requested). Keep after dms.colors so
 -- Matugen's generated border colors in dms/colors.lua do not win.

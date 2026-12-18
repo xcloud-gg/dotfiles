@@ -1,0 +1,23 @@
+-- Rendered by chezmoi from dot_config/hypr/xcloud/hardware.lua.tmpl.
+-- Host-specific hardware overrides, loaded after the DMS modules.
+{{- if eq .chezmoi.hostname "loki" }}
+-- loki: ThinkPad X13 Yoga Gen 2 panel, touch/pen and Norwegian keyboard.
+hl.monitor({
+	output = "eDP-1",
+	mode = "preferred",
+	position = "auto",
+	scale = 1.25,
+})
+
+hl.config({
+	input = {
+		kb_layout = "no",
+		touchdevice = { output = "eDP-1" },
+		tablet = { output = "eDP-1" },
+	},
+})
+{{- else if eq .chezmoi.hostname "thor" }}
+-- thor: desktop monitors use Hyprland/DMS defaults; no touch or tablet output.
+{{- else }}
+-- Unknown host: no machine-specific overrides. Add a branch here for new hosts.
+{{- end }}

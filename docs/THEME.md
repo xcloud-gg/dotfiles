@@ -14,7 +14,8 @@ palette into Hyprland, kitty, GTK 3/4, Qt 6, dgop, Firefox and the DMS shell.
 
 The seed wins over the wallpaper, so changing the wallpaper keeps the green
 tint. Window borders are also forced to literal `#00FF00` / `#006600` at the end
-of `hyprland.lua`, after the DMS color module, so they stay pure green.
+of `hyprland.lua`, after the DMS color module and the host `xcloud.hardware`
+require, so they stay pure green.
 
 ## Other modes
 
@@ -35,7 +36,7 @@ login.
 | Owner | Files |
 |---|---|
 | DMS/Matugen | `~/.config/hypr/dms/*.lua`, `kitty/dank-*.conf`, `gtk-*/dank-colors.css`, `qt6ct/colors/matugen.conf`, `dgop/colors.json`, `dms/firefox.css`, `dms/settings.json` |
-| chezmoi | `hyprland.lua`, `hypr/xcloud/binds.lua`, `kitty.conf`, session env, `xcloud-dots` |
+| chezmoi | `hyprland.lua`, `hypr/xcloud/{binds,hardware}.lua`, `kitty.conf`, `uwsm/env`, `xcloud-dots` |
 
 DMS-owned files are not managed by chezmoi, so `dms setup`, the keybind editor,
 wallpaper changes and Matugen regenerations are never reverted by an apply. Do
@@ -44,7 +45,7 @@ not hand-edit generated colors; change the seed or the wallpaper instead.
 Applications pick the palette up through the managed wiring: GTK 3/4 read
 `gtk.css`, which imports `dank-colors.css` and applies its surfaces to
 `window`, `headerbar` and view widgets; Qt apps read `qt6ct.conf` because
-`uwsm/env` sets `QT_QPA_PLATFORMTHEME=qt6ct` and `QT_STYLE_OVERRIDE=Fusion`.
+`uwsm/env` (rendered from `env.tmpl` per host) sets `QT_QPA_PLATFORMTHEME=qt6ct` and `QT_STYLE_OVERRIDE=Fusion`.
 Restart an already-running GTK/Qt app after changing the theme.
 
 `~/Pictures/Wallpapers` is the wallpaper source. OpenCode's TUI uses the
