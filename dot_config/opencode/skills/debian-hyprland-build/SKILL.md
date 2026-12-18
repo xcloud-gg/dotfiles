@@ -14,6 +14,9 @@ a generic Hyprland guide.
 
 - Debian 13.8 trixie, btrfs root, ThinkPad X13 Yoga Gen 2, i5-1135G7 / Iris Xe,
   1920x1200 touch + Wacom pen, Intel AX201.
+- External display: Philips BDM3270 on `DP-2` (2560x1440@60, scale 1) to the
+  right of `eDP-1`; HDMI audio works; DMS DDC brightness needs the i2c/udev
+  setup in `references/packages.md`.
 - Hyprland 0.55.2 + Quickshell 0.3.0 + uwsm from `trixie-backports`.
 - Dux/DMS 2.1.2 from the signed Dux OBS `Debian_13` repo.
 - **tuigreet** is the verified fallback; **dux-greeter** is the default and was
@@ -60,15 +63,23 @@ Never print `/etc/network/interfaces`: it contains the Wi-Fi PSK.
    ln -s "$(command -v fdfind)" ~/.local/bin/fd
    ln -s "$(command -v batcat)" ~/.local/bin/bat
    ```
-4. **DMS/Hyprland.**
+4. **DMS/Hyprland and external display support.**
    ```sh
    dms setup headless --compositor hyprland --terminal kitty --skip-existing
    ```
    Then keep the X13 overrides in the chezmoi-managed host profile
    `~/.local/share/chezmoi/dot_config/hypr/xcloud/hardware.lua.tmpl`
    (rendered to `~/.config/hypr/xcloud/hardware.lua`, required after the
-   `dms.*` lines): eDP-1 1920x1200@60 scale 1.25, `kb_layout = "no"`,
-   touch/tablet output eDP-1.
+   `dms.*` lines): eDP-1 1920x1200@60 scale 1.25 pinned at `0x0`, `kb_layout =
+   "no"`, touch/tablet output eDP-1. DMS `outputs.lua` places external displays
+   (DP-2/HDMI) to the right; never use `position = "auto"` for eDP-1 or an
+   external display pushes the panel to 4096x0.
+   For DMS external-monitor brightness/DDC, install `i2c-tools ddcutil`, create
+   the `i2c` group, add `xcloud`/`marius`, persist `i2c-dev`, and reload udev as
+   in `references/packages.md`; confirm `/dev/i2c-*` gets `group i2c rw` plus
+   the active-seat `uaccess` ACL, then restart `dms.service` if needed. Verify
+   `ddcutil detect`, `dms ipc call brightness list` (`ddc:i2c-N`), and
+   `dms doctor` (`I2C/DDC: 1 monitor(s) detected`).
 5. **Green borders.** Keep this after all `require("dms.*")` lines:
    ```lua
    hl.config({
@@ -142,6 +153,11 @@ Never print `/etc/network/interfaces`: it contains the Wi-Fi PSK.
   and PAM is disabled. Enroll with `fprintd-enroll` and enable PAM only after
   `fprintd-verify` succeeds.
 - `thermald` is disabled (unsupported platform); TLP handles power.
+  `power-profiles-daemon` conflicts with TLP; do not install it.
+- `i2c-tools`' udev rule sets `GROUP="i2c", MODE="0660"` but Debian does not
+  create the `i2c` group on install; create it and add desktop users, and rely
+  on `ddcutil`'s `uaccess` rule for the active seat session. Without this DMS
+  reports `I2C/DDC: No monitors detected` and external brightness is missing.
 - The old `/etc/network/interfaces.pre-nm` was removed after the successful NM
   cold boot. Treat read-only system snapshots as root-only: they can still
   contain the pre-migration network configuration.

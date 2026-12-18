@@ -9,7 +9,7 @@ baseline; hardware and GPU details are rendered per host by chezmoi.
 
 | Host | Role | Hardware / GPU | Host overrides |
 |---|---|---|---|
-| **loki** | operator workstation | ThinkPad X13 Yoga Gen 2, Intel Iris Xe (`iHD`) | `eDP-1` 1920x1200 at 1.25 scale, touch/pen, `kb_layout = "no"` |
+| **loki** | operator workstation | ThinkPad X13 Yoga Gen 2, Intel Iris Xe (`iHD`) | `eDP-1` 1920x1200 at 1.25 scale pinned at `0x0`, external `DP-2` via DMS, touch/pen, `kb_layout = "no"` |
 | **thor** | operator desktop / aiOS GPU node | NVIDIA RTX 3080, 595 open modules | Hyprland/DMS output defaults, NVIDIA Wayland/GBM env |
 
 | Component | Version | Source |
@@ -38,12 +38,28 @@ rendered from `.chezmoi.hostname`:
 
 | Template | Target | What it sets |
 |---|---|---|
-| `dot_config/hypr/xcloud/hardware.lua.tmpl` | `~/.config/hypr/xcloud/hardware.lua` | Monitors, touch/tablet outputs, keyboard layout. `loki`: `eDP-1` + touch + `no`; `thor`: desktop defaults |
+| `dot_config/hypr/xcloud/hardware.lua.tmpl` | `~/.config/hypr/xcloud/hardware.lua` | Monitors, touch/tablet outputs, keyboard layout. `loki`: `eDP-1` pinned at `0x0` + touch + `no` (external `DP-2`/HDMI placement is owned by DMS `outputs.lua`); `thor`: desktop defaults |
 | `dot_config/uwsm/env.tmpl` | `~/.config/uwsm/env` | Session environment. `loki`: `LIBVA_DRIVER_NAME=iHD`; `thor`: `GBM_BACKEND=nvidia-drm`, `__GLX_VENDOR_LIBRARY_NAME=nvidia`, `NVD_BACKEND=direct` |
 
 Unknown hosts get the shared defaults with no machine-specific overrides. Add a
 new host by extending the branches in those two templates; keep shared desktop
 settings in `hyprland.lua` and `binds.lua`.
+
+### External displays and hardware support
+
+DMS owns external output profiles (`dms/outputs.lua`, `dms/monitors.json`); on
+loki the Philips BDM3270 is `DP-2` at 2560x1440@60, scale 1, to the right of
+eDP-1. Keep eDP-1 at `0x0` in the host template: `position = "auto"` shifts the
+panel to 4096x0 once DP-2 is connected.
+
+External-monitor brightness uses DMS's DDC/CI backend on `/dev/i2c-*`. On
+Debian that needs `i2c-tools` and `ddcutil`, the `i2c` group, and `i2c-dev` at
+boot; see
+`dot_config/opencode/skills/debian-hyprland-build/references/packages.md`
+("External display support (loki)") for the exact commands, udev rules, and
+verification. The same package reference covers the normal hardware support set
+(Intel VA-API, firmware, webcam via `libspa-0.2-libcamera`, smartcard PC/SC,
+fingerprint, sensors, printing, Qt image formats, calendar).
 
 ## Layout
 

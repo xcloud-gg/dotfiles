@@ -94,7 +94,8 @@ for f in dot_local/bin/executable_xcloud-dots dot_config/opencode/skills/pave/ex
   dot_config/opencode/skills/optimize/scripts/executable_restore-perms.sh \
   dot_config/opencode/skills/optimize/scripts/executable_test-perms-roundtrip.sh \
   dot_config/opencode/skills/progress/scripts/executable_progress.sh \
-  dot_config/opencode/skills/progress/scripts/executable_test-progress.sh; do
+  dot_config/opencode/skills/progress/scripts/executable_test-progress.sh \
+  dot_config/opencode/skills/debian-hyprland-build/scripts/executable_verify.sh; do
   bash -n "$f" 2>/dev/null && ok "shell: $f" || bad "shell syntax: $f"
 done
 
@@ -132,6 +133,21 @@ grep -q 'eq .chezmoi.hostname "loki"' dot_config/hypr/xcloud/hardware.lua.tmpl \
   && grep -q 'eq .chezmoi.hostname "thor"' dot_config/hypr/xcloud/hardware.lua.tmpl \
   && ok "hardware template has loki and thor host profiles" \
   || bad "hardware template host profiles missing"
+grep -q 'position = "0x0"' dot_config/hypr/xcloud/hardware.lua.tmpl \
+  && ! grep -q 'position = "auto"' dot_config/hypr/xcloud/hardware.lua.tmpl \
+  && ok "loki panel pinned at 0x0 for external display layout" \
+  || bad "loki panel is not pinned at 0x0"
+pkgs=dot_config/opencode/skills/debian-hyprland-build/references/packages.md
+grep -q 'i2c-tools ddcutil' "$pkgs" \
+  && grep -q 'libspa-0.2-libcamera' "$pkgs" \
+  && grep -q 'pcscd libccid pcsc-tools' "$pkgs" \
+  && grep -q 'cups cups-pk-helper qt6-image-formats-plugins khal' "$pkgs" \
+  && ok "package reference includes display and hardware support" \
+  || bad "package reference missing display or hardware support"
+grep -q 'External display support (loki)' "$pkgs" \
+  && grep -q 'I2C/DDC' dot_config/opencode/skills/debian-hyprland-build/SKILL.md \
+  && ok "external display DDC guidance documented" \
+  || bad "external display DDC guidance missing"
 grep -q 'eq .chezmoi.hostname "loki"' dot_config/uwsm/env.tmpl \
   && grep -q 'LIBVA_DRIVER_NAME=iHD' dot_config/uwsm/env.tmpl \
   && grep -q 'eq .chezmoi.hostname "thor"' dot_config/uwsm/env.tmpl \

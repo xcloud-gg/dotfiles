@@ -2,10 +2,13 @@
 -- Host-specific hardware overrides, loaded after the DMS modules.
 {{- if eq .chezmoi.hostname "loki" }}
 -- loki: ThinkPad X13 Yoga Gen 2 panel, touch/pen and Norwegian keyboard.
+-- Pin eDP-1 at 0x0: position = "auto" moves the panel to 4096x0 when an
+-- external display (DP-2, Philips BDM3270) is present and DMS outputs.lua
+-- already places that display at 1536x0 to its right.
 hl.monitor({
 	output = "eDP-1",
 	mode = "preferred",
-	position = "auto",
+	position = "0x0",
 	scale = 1.25,
 })
 

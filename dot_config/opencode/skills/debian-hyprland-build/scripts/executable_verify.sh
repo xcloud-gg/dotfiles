@@ -37,6 +37,15 @@ check "nvme-cli" test -x /usr/sbin/nvme
 check "smartctl" test -x /usr/sbin/smartctl
 check "vulkaninfo" command -v vulkaninfo
 check "VA-API iHD" bash -c "vainfo 2>/dev/null | grep -q iHD"
+check "i2c-tools" test -x /usr/sbin/i2ctransfer
+check "ddcutil" command -v ddcutil
+check "i2c group" getent group i2c
+check "i2c module load" test -f /etc/modules-load.d/xcloud-i2c.conf
+check "ddcutil udev rule" test -f /usr/lib/udev/rules.d/60-ddcutil-i2c.rules
+check "camera libcamera" dpkg -s libspa-0.2-libcamera
+check "smartcard pcsc" bash -c "systemctl is-active --quiet pcscd.socket || systemctl is-active --quiet pcscd"
+check "printer management" test -x /usr/libexec/cups-pk-helper-mechanism
+check "Qt image formats" test -f /usr/lib/x86_64-linux-gnu/qt6/plugins/imageformats/libqwebp.so
 check "zram" bash -c "systemctl is-active --quiet zramswap && grep -q zram /proc/swaps"
 check "Dux sources" bash -c "grep -Eq '^deb .*dux' /etc/apt/sources.list.d/duxlabs.list"
 check "Chrome source" bash -c "grep -q 'signed-by=' /etc/apt/sources.list.d/google-chrome-dev.list"
@@ -60,6 +69,20 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ]; t
         pass "display scale 1.25"
     else
         bad "display scale 1.25"
+    fi
+    if hyprctl monitors 2>/dev/null | grep -q ' at 0x0'; then
+        pass "internal panel pinned at 0x0"
+    else
+        bad "internal panel not at 0x0"
+    fi
+    if hyprctl monitors 2>/dev/null | grep -qE 'DP-[0-9]+|HDMI-A-[0-9]+'; then
+        if dms ipc call brightness list 2>/dev/null | grep -q '(ddc)'; then
+            pass "external display DDC brightness"
+        else
+            bad "external display DDC brightness"
+        fi
+    else
+        skip "external display DDC brightness (no external output)"
     fi
 else
     skip "live Hyprland checks (no session env)"
