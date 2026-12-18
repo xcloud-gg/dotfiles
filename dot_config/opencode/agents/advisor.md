@@ -1,8 +1,8 @@
 ---
-description: Cross-vendor advisor (single seat; the caller selects the task-appropriate model). Read-only, workspace-scoped, max 700-token verdict. Launch via the `advisor` skill.
+description: Cross-vendor advisor (single seat; caller auto-routes or overrides the model via /advisor or @advisor). Read-only, workspace-scoped, max 700-token verdict. Launch via the `advisor` skill.
 mode: subagent
-model: opencode/tinsel-alpha-free
-steps: 8
+model: google/gemini-4-neon
+steps: 12
 permissions:
   # Default-deny: strips edit, shell, subagent, execute, and mutating MCPs.
   - action: "*"

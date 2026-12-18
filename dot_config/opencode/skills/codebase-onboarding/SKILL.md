@@ -1,6 +1,6 @@
 ---
 name: Codebase Onboarding
-description: Build a fast, accurate mental model of an unfamiliar repository before changing it
+description: Use when building a fast, accurate mental model of an unfamiliar repository before changing it
 ---
 
 # Codebase onboarding
@@ -8,7 +8,7 @@ description: Build a fast, accurate mental model of an unfamiliar repository bef
 Use when entering a repository for the first time or before a cross-cutting
 change.
 
-## Map the surface
+## 1. Map the surface
 
 ```sh
 ls -la
@@ -19,7 +19,7 @@ find . -maxdepth 2 -name 'README*' -o -name 'AGENTS.md' -o -name 'CONTRIBUTING*'
 Read the README, `AGENTS.md`, package manifests, and CI configuration. They tell
 you the stack, commands, and conventions faster than reading source.
 
-## Find the skeleton
+## 2. Find the skeleton
 
 - Entry points: `main`, `index`, `app`, `server`, CLI commands, route tables.
 - Boundaries: packages, modules, services, and their public interfaces.
@@ -30,24 +30,26 @@ you the stack, commands, and conventions faster than reading source.
 Use `grep` for a distinctive symbol and follow it from definition to callers.
 Prefer reading a vertical slice end to end over sampling many files.
 
-## Establish commands
+## 3. Establish commands
 
 Find and verify:
 
 ```sh
-# install, dev, build, typecheck, lint, test (single and full)
+# Discover, then verify each one by running it:
+jq .scripts package.json 2>/dev/null || make help || just --list
+<install-command> <dev-command> <build-command> <typecheck-command> <lint-command> <single-test-command> <full-test-command>
 ```
 
 Do not invent commands. Check `package.json` scripts, `Makefile`, `justfile`,
 `pyproject.toml`, `Cargo.toml`, `go.mod`, or CI.
 
-## Learn the conventions
+## 4. Learn the conventions
 
 Look at two or three recent changes in the area you will touch. Match their
 naming, error handling, test style, and commit format. Note generated files and
 directories that must not be edited.
 
-## Produce a brief
+## 5. Produce a brief
 
 Write a short map for yourself and the user:
 

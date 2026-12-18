@@ -1,11 +1,15 @@
 ---
 name: Verification
-description: Decide what to run and how to prove a change works before claiming it is done
+description: Use when deciding what to run and how to prove a change works before claiming it is done
 ---
 
 # Verification
 
 Use before declaring any change complete.
+
+This complements the global workflow in `AGENTS.md` (verify narrowest-first,
+then report what changed and how it was verified): the tiers and report items
+below are the concrete form those steps take here.
 
 ## Choose the narrowest meaningful check
 

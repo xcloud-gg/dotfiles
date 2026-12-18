@@ -1,6 +1,6 @@
 ---
 name: Agent Orchestration
-description: Decompose large tasks and delegate to subagents with clear scope, parallel work, and verified integration
+description: "Use when a task is too large or broad for one linear pass: decompose into subagents with clear scope, parallel work, and verified integration"
 ---
 
 # Agent orchestration
@@ -8,7 +8,7 @@ description: Decompose large tasks and delegate to subagents with clear scope, p
 Use for work too large or too broad for one linear pass: cross-cutting changes,
 multi-package refactors, investigations, and reviews.
 
-## Decompose
+## 1. Decompose
 
 Split by independent deliverable, not by activity. Good slices:
 
@@ -20,7 +20,10 @@ Split by independent deliverable, not by activity. Good slices:
 
 Bad slices: "look at the code", "fix the tests", "make it better".
 
-## Brief each subagent
+For read-only audits, `swarm` owns the parallel-slice deltas (read-only
+constraint, severity format, spot-check rule) on top of this checklist.
+
+## 2. Brief each subagent
 
 Include:
 
@@ -32,13 +35,13 @@ Include:
 
 A subagent starts with fresh context; do not make it rediscover the project.
 
-## Run in parallel
+## 3. Run in parallel
 
 Independent reads, research, and reviews can run at once. Keep dependent work
 sequential. Do not delegate final integration or the decision that requires the
 whole picture.
 
-## Reconcile
+## 4. Reconcile
 
 - Verify each result against the code or a command; do not accept a claim
   because it sounds confident.
@@ -46,7 +49,7 @@ whole picture.
 - Merge overlapping findings and discard duplicates.
 - Keep the user informed at checkpoints, not on every subagent message.
 
-## Finish
+## 5. Finish
 
 Integrate the work yourself. Run the real verification suite. Report the outcome,
 what each subagent contributed, and any gap that remains.

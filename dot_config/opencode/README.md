@@ -1,6 +1,6 @@
 # OpenCode global setup
 
-A curated, V2-native configuration for OpenCode 2.4.x. Everything here is
+A curated, V2-native configuration for OpenCode V2 (2.5.x). Everything here is
 global and applies to every project.
 
 ## Layout
@@ -11,10 +11,10 @@ global and applies to every project.
 ├── cli.json            # terminal UI preferences
 ├── AGENTS.md           # global operating instructions (always loaded)
 ├── .gitignore          # keeps service.json and logs out of git
-├── agents/             # 13 agent files (plus built-in build/plan/explore/general)
-├── commands/           # 30 slash commands (25 plus five under advisor/)
-├── plugins/            # one local plugin: the Advisor group in the Ctrl+P palette
-└── skills/             # 24 task skills
+├── agents/             # 14 agent files (plus built-in build/plan/explore/general)
+├── commands/           # 25 slash commands (single auto-routing /advisor)
+├── plugins/            # local plugins including the single-entry Advisor palette menu
+└── skills/             # 42 skills (35 general + 7 native Google agents-cli stage skills)
 ```
 
 `service.json` is written by the environment, not by this setup. It holds a
@@ -25,35 +25,37 @@ machine-local password in cleartext, is mode `600`, and is listed in
 
 | Agent | Mode | Model | Use |
 | --- | --- | --- | --- |
-| `build` | primary | `opencode/deepseek-v4.1-flash-free` (default) | Default implementation agent |
-| `lead` | primary | `opencode/deepseek-v4.1-flash-free` | Orchestrates large tasks and delegates |
-| `plan` | primary | `opencode/deepseek-v4.1-flash-free` (default) | Read-only exploration and planning |
-| `architect` | subagent | `opencode/tinsel-alpha-free` | Design options, tradeoffs, implementation plans |
-| `reviewer` | subagent | `opencode/nemotron-3.5-super-vl-free` | Cross-vendor severity-ranked code review |
-| `security` | subagent | `opencode/nemotron-3.5-super-vl-free` | Cross-vendor adversarial security audit |
-| `debugger` | subagent | `opencode/nemotron-3.5-super-vl-free` | Root-cause debugging with a regression test |
-| `advisor` | subagent | `opencode/tinsel-alpha-free` (default; per-task `model` override) | Cross-vendor second opinion via `@advisor` |
-| `tester` | subagent | `opencode/nemotron-3.5-super-vl-free` | Focused tests and verification |
-| `refactorer` | subagent | `opencode/nemotron-3.5-super-vl-free` | Behavior-preserving refactors |
-| `docs` | subagent | `opencode/deepseek-v4.1-flash-free` | READMEs, API docs, ADRs, changelogs |
-| `frontend` | subagent | `opencode/nemotron-3.5-super-vl-free` | UI implementation and browser verification |
-| `data` | subagent | `opencode/nemotron-3.5-super-vl-free` | SQL, schemas, migrations, analysis |
-| `devops` | subagent | `opencode/nemotron-3.5-super-vl-free` | CI, containers, infrastructure |
+| `build` | primary | `console-deepseek/deepseek-flash` (default) | Default implementation agent |
+| `lead` | primary | `console-deepseek/deepseek-flash` | Orchestrates large tasks and delegates |
+| `plan` | primary | `console-deepseek/deepseek-flash` (default) | Read-only exploration and planning |
+| `architect` | subagent | `opencode/muse-ember-1.1-free` | Design options, tradeoffs, implementation plans |
+| `designer` | subagent | `opencode/muse-ember-1.1-free` | Design intent, ASCII diagrams, ADRs, discrepancy records, handoffs in the target workspace |
+| `reviewer` | subagent | `opencode/nemotron-3.5-lightning-free` | Cross-vendor severity-ranked code review |
+| `security` | subagent | `opencode/nemotron-3.5-lightning-free` | Cross-vendor adversarial security audit |
+| `debugger` | subagent | `opencode/nemotron-3.5-lightning-free` | Root-cause debugging with a regression test |
+| `advisor` | subagent | `google/gemini-4-neon` (default; auto-routed per task + live vendor via `/advisor` or `@advisor <model>`) | Cross-vendor second opinion |
+| `tester` | subagent | `opencode/nemotron-3.5-lightning-free` | Focused tests and verification |
+| `refactorer` | subagent | `opencode/nemotron-3.5-lightning-free` | Behavior-preserving refactors |
+| `docs` | subagent | `console-deepseek/deepseek-flash` | READMEs, API docs, ADRs, changelogs |
+| `frontend` | subagent | `opencode/nemotron-3.5-lightning-free` | UI implementation and browser verification |
+| `data` | subagent | `opencode/nemotron-3.5-lightning-free` | SQL, schemas, migrations, analysis |
+| `devops` | subagent | `opencode/nemotron-3.5-lightning-free` | CI, containers, infrastructure |
 | `researcher` | subagent | `opencode/subq-savant-1.4-free` | Current docs and prior art |
-| `explore` | subagent | `opencode/deepseek-v4.1-flash-free` | Fast codebase search and mapping |
-| `general` | subagent | `opencode/deepseek-v4.1-flash-free` | Multi-step background tasks |
+| `explore` | subagent | `console-deepseek/deepseek-flash` | Fast codebase search and mapping |
+| `general` | subagent | `console-deepseek/deepseek-flash` | Multi-step background tasks |
 
 ### Cost-aware routing
 
-The default is a cheap, fast executor (`opencode/deepseek-v4.1-flash-free`). Stronger models are pinned
-only where they pay off — architecture, adversarial review, and per-task
-advisor seats. Every chat model ID in the table above answered a real request
-on 2026-12-06. No image-generation model is pinned: testing one costs money,
-and OpenCode picks an image model automatically when none is set. The paid
-`opencode/*` IDs and the preferred image model stay listed in the routing
-table until the workspace has credits. See
-`skills/advisor/references/routing-table.md` for the full executor/advisor table
-and the escalation ladder.
+The default is a cheap, fast executor (`console-deepseek/deepseek-flash`). Stronger models are pinned
+only where they pay off — architecture, adversarial review, and auto-routed
+advisor seats (`/advisor` picks checkpoint + best funded cross-vendor model
+dynamically from the live session vendor; `@advisor <model>` overrides). Every
+chat model ID in the table above answered a real request on 2026-12-09. No
+image-generation model is pinned: testing one costs money, and OpenCode picks an
+image model automatically when none is set. The paid `opencode/*` IDs and the
+preferred image model stay listed in the routing table until the workspace has
+credits. See `skills/advisor/references/routing-table.md` for the full
+executor/advisor table, friendly aliases, and escalation ladder.
 
 Ask for one explicitly, for example: "Use the reviewer subagent on this diff."
 
@@ -71,10 +73,12 @@ Commands that run a subagent work in the background and report back.
 Skills load on demand when their description matches the task. You can also name
 one explicitly with `@skill-id`. The library covers code review, debugging, TDD,
 refactoring, security, performance, API design, frontend quality, databases,
-DevOps, Git, technical writing, architecture, incident response, verification,
+DevOps, Git, technical writing, architecture, design, incident response, verification,
 MCP usage, skill authoring, plugin authoring, orchestration, migration, persistent
-memory, scoped-sudo paving, cross-vendor `@advisor` second opinions, and codebase
-onboarding.
+memory, scoped-sudo paving, cross-vendor `@advisor` second opinions, codebase
+onboarding, and the seven `google-agents-cli-*` stage skills (native V2 copies in
+`~/.config/opencode/skills` override the upstream compatibility copies in
+`~/.agents/skills`).
 
 ## MCP servers
 
@@ -113,15 +117,17 @@ npx -y -p playwright@1.66.0-alpha-2026-11-18 playwright install chromium
 ```
 
 Then re-check the missing libraries with `ldd` and extract any new ones into
-`~/.local/playwright-libs`. `chrome-devtools` is enabled and runs headless.
+`~/.local/playwright-libs`. `chrome-devtools` is disabled by default (flip
+`disabled` on request) and runs headless when enabled.
 
 ## Notifications
 
-`cli.json` enables the built-in attention notifications and sound, so the
-terminal flags a session that needs attention. No local plugin handles
-notifications. A `notify-send` wrapper was tried and removed: it duplicated the
-built-in behavior
-and this machine has no notification daemon, so it silently did nothing.
+`cli.json` keeps the built-in attention notifications and sound DISABLED
+(`attention.notifications=false`, `attention.sound=false`): Herdr owns alerts
+on this machine, and the optimize health-check enforces the false/false pair
+(skills/optimize/scripts/health-check.sh). A `notify-send` wrapper was tried
+and removed: it duplicated the built-in behavior and this machine has no
+notification daemon, so it silently did nothing.
 
 ## What was intentionally left out
 

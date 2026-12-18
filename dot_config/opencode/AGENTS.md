@@ -87,19 +87,17 @@ verified result with the smallest change that fully solves the problem.
 - Only the operator can apply sudoers changes. Run scoped scripts as
   `sudo <script>`, never `sudo bash <script>`.
 
-## Second opinions (`@advisor`)
+## Second opinions (`/advisor` & `@advisor`)
 
 - Primary agents only; subagents never call `advisor`.
-- Load the `advisor` skill (`skill({ id: "advisor" })`) when the operator invokes
-  `@advisor` or `/advisor`, when two distinct fix attempts fail on the same bug,
-  or before committing to irreversible high-stakes changes (migrations, auth,
-  crypto, permission boundaries, public contracts, or multi-module refactors).
-  Do not consult on routine or trivial turns.
-- One `advisor` agent; pick the task-appropriate `model` override from the
-  `advisor` skill's table (never the executor's vendor). Follow the skill's
-  thread-reuse rules (same thread for blind `PLAN`/`REVEAL` and `STUCK`, with a
-  **fresh** session at `DONE` so completion review is un-anchored). Verify cited
-  `path:line` evidence before acting.
+- `/advisor` auto-selects the checkpoint and best funded cross-vendor seat from
+  the **live** session vendor; `@advisor <model>` pins an explicit model (warns
+  and blocks on same-vendor echo unless `force` is passed).
+- Canonical triggers, seats, thread-reuse, and witness rules live in the
+  `advisor` skill (`skills/advisor/SKILL.md`); load it via
+  `skill({ id: "advisor" })` at those checkpoints. Do not consult on routine or
+  trivial turns.
+- Verify cited `path:line` evidence before acting.
 
 ## Communication
 

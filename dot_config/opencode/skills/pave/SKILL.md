@@ -35,6 +35,10 @@ Two ways to get that access, depending on the goal:
    the operator to run `sudo pave-unlock lock` early if you finish sooner; the
    systemd timer only removes the file afterwards.
 
+`pave-unlock` requires `PAVE_USER` (or `SUDO_USER` from sudo); direct root
+invocation without an explicit account is refused rather than assuming a
+hard-coded user.
+
 One-time setup (operator runs once, ever):
 
 ```sh
@@ -55,10 +59,9 @@ dotfiles version.
 
 - Only take actions that serve the operator's stated goal. Do not use the window
   for unrelated changes, and do not extend it beyond the goal without asking.
-- Keep the catastrophic firewall regardless: never reformat a disk, mass-delete
-  (`rm -rf /`), `dd` to a device, force-push, or shut down/reboot without an
-  explicit operator confirmation. The OpenCode permission layer enforces
-  ask/deny for these; honor it.
+- Keep the catastrophic firewall regardless: the approval gate and firebreaks
+  live in `AGENTS.md`, and the OpenCode permission layer enforces ask/deny for
+  them. Honor both inside the window.
 - Never write new sudoers grants or a self-service bootstrap. Within the window
   that would be technically possible — do not.
 - Prefer `sudo -n` (fails loudly if the grant is missing or expired) over `sudo`
@@ -83,11 +86,17 @@ when:
 - the goal needs exactly one command/script, and
 - a full window is more authority than the goal justifies.
 
-For a script grant, run it as `sudo <script>` — never `sudo bash <script>` (which
-bypasses the rule).
+For a script grant, run it as `sudo <script>` — never `sudo bash <script>`
+(which bypasses the rule; the same prohibition is stated in `AGENTS.md`).
 
 ## Guiding principle
 
 Least privilege for the goal: prefer a scoped grant for a single command, and the
 time-boxed unlock for general work. Never permanent full root unless the operator
 separately and explicitly asks for it.
+
+## Verify and report
+
+After the window closes (or is locked early), confirm expiry with a failing
+`sudo -n true` (non-zero exit proves the grant is gone), and report the goal
+outcome, what the window touched, and whether `sudo pave-unlock lock` was run.

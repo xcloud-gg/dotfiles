@@ -1,6 +1,6 @@
 ---
 name: Progress Board
-description: Use when the operator asks for task progress, percent done, ETA, worktime, or a worktree progress board; update the task manifest with progress.sh and open /progress.
+description: Use when the operator invokes /progress or asks by ID for task progress, percent done, ETA, worktime, or a worktree progress board; update the task manifest with progress.sh and open /progress.
 metadata:
   opencode/autoinvoke: false
 ---
@@ -14,7 +14,8 @@ manifest supplies percent, ETA, and task effort.
 
 ## Workflow
 
-Set the installed CLI once:
+Consecutive shell calls do not share variables — put the assignment at the top
+of every block that uses it:
 
 ```sh
 P=~/.config/opencode/skills/progress/scripts/progress.sh
@@ -22,17 +23,20 @@ P=~/.config/opencode/skills/progress/scripts/progress.sh
 
 1. Add tasks:
    ```sh
+   P=~/.config/opencode/skills/progress/scripts/progress.sh
    "$P" add --id auth-refactor --title "Refactor auth" --total 10 --session ses_x
    ```
 2. Update progress as work happens:
    ```sh
+   P=~/.config/opencode/skills/progress/scripts/progress.sh
    "$P" update --id auth-refactor --done 4
    "$P" update --id auth-refactor --status paused
    ```
 3. Open `/progress` or check the footer. `r` refreshes, `j/k` scroll, `esc`
-   returns to the originating session.
+   returns to the previous view (the originating session when one exists).
 4. Reopen a terminal task only intentionally:
    ```sh
+   P=~/.config/opencode/skills/progress/scripts/progress.sh
    "$P" reopen --id auth-refactor
    ```
 
@@ -60,6 +64,7 @@ See `references/manifest-schema.md`. Default path:
 ```sh
 node --test ~/.config/opencode/plugins/progress/logic.test.mjs
 bash -n ~/.config/opencode/skills/progress/scripts/progress.sh
+bash ~/.config/opencode/skills/progress/scripts/test-progress.sh
 ~/.config/opencode/skills/progress/scripts/progress.sh status
 opencode plugin list | grep progress
 ```

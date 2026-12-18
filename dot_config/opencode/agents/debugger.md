@@ -1,7 +1,7 @@
 ---
 description: Finds root causes of bugs with reproduction, evidence, and a minimal verified fix
 mode: subagent
-model: opencode/nemotron-3.5-super-vl-free
+model: opencode/nemotron-3.5-lightning-free
 permissions:
   - action: subagent
     resource: "*"

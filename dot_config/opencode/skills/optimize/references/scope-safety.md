@@ -66,8 +66,9 @@ manifest is not recursive.
 
 ## Permission hardening allowlist
 
-The one-time hardening step is `scripts/harden-perms.sh`. It only changes these
-paths and is idempotent. `scripts/restore-perms.sh` restores the recorded
+The one-time hardening step is `../scripts/harden-perms.sh`. It only changes
+these paths and is idempotent. `../scripts/restore-perms.sh` restores the
+recorded
 pre-change baseline (directories `0775`, files `0664`) for rollback; it loosens
 permissions, so use it only when rolling back.
 

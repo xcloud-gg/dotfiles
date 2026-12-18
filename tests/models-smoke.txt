@@ -1,7 +1,12 @@
 # One line per active chat model route: <provider/model#variant> <exit code> <date> <OK or FAILED>.
 # Written by tests/models-smoke.sh from one real request per route.
-google/gemini-3-flash-preview 0 2026-12-06 OK
-opencode/deepseek-v4.1-flash-free 0 2026-12-06 OK
-opencode/nemotron-3.5-super-vl-free 0 2026-12-06 OK
-opencode/subq-savant-1.4-free 0 2026-12-06 OK
-opencode/tinsel-alpha-free 0 2026-12-06 OK
+console-deepseek/deepseek-flash 0 2026-12-09 OK
+console-deepseek/deepseek-v4-pro 0 2026-12-09 OK
+google/gemini-4-neon 0 2026-12-09 OK
+opencode/flint-40b-free 0 2026-12-09 OK
+opencode/iceman-free 0 2026-12-09 OK
+opencode/muse-ember-1.1-free 0 2026-12-09 OK
+opencode/nemotron-3.5-lightning-free 0 2026-12-09 OK
+opencode/subq-savant-1.4-free 0 2026-12-09 OK
+openai/gpt-6.2-astra 0 2026-12-18 OK
+openai/gpt-6.3-astra 0 2026-12-18 OK

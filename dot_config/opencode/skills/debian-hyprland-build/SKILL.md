@@ -1,9 +1,8 @@
 ---
 name: Debian Hyprland Build
-description: Rebuild, update, or repair the Debian 13 + Hyprland 0.55 + Dux 2.1 workstation on loki, including backports/Dux/Google repos, DMS setup, NetworkManager handoff, X13 hardware, green borders, and recovery.
+description: Use when explicitly rebuilding, updating, or repairing the Debian 13 + Hyprland 0.55 + Dux 2.1 workstation on loki — backports/Dux/Google repos, DMS setup, NetworkManager handoff, X13 hardware, green borders, and recovery.
 metadata:
-  opencode:
-    autoinvoke: false
+  opencode/autoinvoke: false
 ---
 
 # Debian Hyprland build (loki)
@@ -21,8 +20,9 @@ a generic Hyprland guide.
   verified on 2026-12-05. Known-good greeter configs live at
   `/etc/greetd/config.toml.{tuigreet,dms-greeter}`.
 - Google Chrome Dev from Google's signed repo.
-- NetworkManager owns Wi-Fi after the atomic handoff; the old ifupdown config is
-  kept as `/etc/network/interfaces.pre-nm` until one successful reboot on NM.
+- NetworkManager owns Wi-Fi after the atomic handoff; the migration-time
+  `/etc/network/interfaces.pre-nm` was removed after the successful NM cold boot
+  (see Pitfalls). A future rebuild handoff recreates and removes it the same way.
 - TLP battery limits 75/80; zram 25%; snapshot
   `@rootfs-pre-hyprland-20261205`.
 
@@ -53,9 +53,13 @@ Never print `/etc/network/interfaces`: it contains the Wi-Fi PSK.
      use Debian backports 0.3.0.
    - Dux key fingerprint `0AB8 4258 D654 8122 BBE6 231F 4691 CFF5 A73F 311C`.
 3. **Packages.** Install the driver/dev/CLI set in
-   `references/packages.md`. Use `7zip`, not `p7zip-full`. `fd-find` opens as
-   `fdfind` and `bat` as `batcat`; the build symlinks `~/.local/bin/fd` and
-   `~/.local/bin/bat`.
+   `references/packages.md` (`apt-get install -t trixie-backports <set>` where
+   the set names backports). Use `7zip`, not `p7zip-full`. `fd-find` opens as
+   `fdfind` and `bat` as `batcat`; then symlink:
+   ```sh
+   ln -s "$(command -v fdfind)" ~/.local/bin/fd
+   ln -s "$(command -v batcat)" ~/.local/bin/bat
+   ```
 4. **DMS/Hyprland.**
    ```sh
    dms setup headless --compositor hyprland --terminal kitty --skip-existing
@@ -92,8 +96,14 @@ Never print `/etc/network/interfaces`: it contains the Wi-Fi PSK.
    Key fingerprint `EB4C 1BFD 4F04 2F6D DDCC EC91 7721 F63B D38B 4796`.
    Install `google-chrome-unstable`; the user desktop override adds
    `--ozone-platform-hint=auto --password-store=gnome-libsecret`.
-7. **NetworkManager handoff.** The handoff must be atomic because dropping
-   Wi-Fi can also drop remote model inference:
+7. **NetworkManager handoff.** Install the script first — the build order
+   references it at `/usr/local/sbin/` but never installs it
+   (`<skill-dir>` = `~/.config/opencode/skills/debian-hyprland-build`):
+   ```sh
+   sudo install -m 0755 <skill-dir>/scripts/nm-handoff.sh /usr/local/sbin/nm-handoff.sh
+   ```
+   The handoff must be atomic because dropping Wi-Fi can also drop remote model
+   inference:
    ```sh
    sudo systemd-run --on-active=60s --unit=nm-handoff --collect \
      /usr/local/sbin/nm-handoff.sh apply
@@ -107,8 +117,10 @@ Never print `/etc/network/interfaces`: it contains the Wi-Fi PSK.
    the NM-managed loopback config, restarts NM, keeps `.pre-nm`, waits for
    Wi-Fi, and exits nonzero; on success it removes `.pre-nm`.
    Log: `/var/log/nm-handoff.log`.
-8. **Verify.** `scripts/verify.sh` (read-only, no sudo). Then update
-   `~/hyprland-setup/README.md` and `PLAN.md`.
+8. **Verify.** `scripts/verify.sh` (read-only, no sudo). Then update (or
+   create) `~/hyprland-setup/README.md` and `PLAN.md` in the same directory
+   (`mkdir -p ~/hyprland-setup` first; the parent directory is absent until
+   this step creates it).
 
 ## Pitfalls
 

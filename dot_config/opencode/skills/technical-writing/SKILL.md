@@ -1,11 +1,12 @@
 ---
 name: Technical Writing
-description: Use when writing or updating a README, guide, API reference, ADR, changelog, or error message that must match verified behavior
+description: Use when writing or updating a README, setup guide, runbook, API reference, ADR, changelog, release note, or error message that must match verified behavior
 ---
 
 # Technical writing
 
-Use for READMEs, setup guides, API references, runbooks, ADRs, and release notes.
+Use for READMEs, setup guides, API references, runbooks, ADRs, changelogs,
+release notes, and error messages.
 
 ## Before writing
 
@@ -13,7 +14,8 @@ Use for READMEs, setup guides, API references, runbooks, ADRs, and release notes
 - Read the implementation, tests, and existing docs. Document verified behavior,
   not intent.
 - Choose the form: tutorial (learn), how-to (do), reference (look up), or
-  explanation (understand). Do not mix all four in one page.
+  explanation (understand). Do not mix all four in one page: the reader cannot
+  tell learn from do from look-up, and the page serves no job well.
 
 ## Structure
 
@@ -41,6 +43,12 @@ Use for READMEs, setup guides, API references, runbooks, ADRs, and release notes
 
 ## Maintenance
 
-Remove stale text instead of layering new text on top. If a section no longer
-applies, delete it. Keep changelogs user-facing: describe the effect, not the
-commit.
+Remove stale text instead of layering new text on top: layered text contradicts
+itself and readers trust the stale part. If a section no longer applies, delete
+it. Keep changelogs user-facing: describe the effect, not the commit.
+
+## Verify and report
+
+Run or paste-check every published command, verify relative links resolve, and
+report what was executed, what was not run and why, and any behavior left
+unverified.

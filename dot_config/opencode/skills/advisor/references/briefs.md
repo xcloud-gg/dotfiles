@@ -12,6 +12,7 @@ Rules for every brief:
 
 ```text
 CHECKPOINT: PLAN
+ROUTING: executor=<live-session-model> | advisor=<resolved-model> (<auto|explicit>)
 TASK (verbatim): "<exact operator request>"
 CONSTRAINTS: <hard requirements, invariants, non-goals>
 POINTERS:
@@ -32,6 +33,7 @@ Write your own candidate plan in your turn *before* launching Round 1, then omit
 **Round 1 (new child):**
 ```text
 CHECKPOINT: PLAN
+ROUTING: executor=<live-session-model> | advisor=<resolved-model> (<auto|explicit>)
 TASK (verbatim): "<exact operator request>"
 CONSTRAINTS: <hard requirements, invariants, non-goals>
 POINTERS:

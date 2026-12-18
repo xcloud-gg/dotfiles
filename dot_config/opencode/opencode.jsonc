@@ -4,7 +4,7 @@
   // Cost-aware default: a cheap, fast frontier executor. Strong models are
   // pinned per-specialist and per-advisor instead of driving every turn.
   // Root `model` takes provider/model without `#variant`; agents select variants.
-  "model": "opencode/deepseek-v4.1-flash-free",
+  "model": "console-deepseek/deepseek-flash",
 
   // Format files after edits when a project formatter is available.
   "formatter": true,
@@ -40,10 +40,10 @@
   // an unauthenticated provider route.
   "agents": {
     "explore": {
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "console-deepseek/deepseek-flash"
     },
     "general": {
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "console-deepseek/deepseek-flash"
     }
   },
 
@@ -66,76 +66,99 @@
     ]
   },
 
-  // Ordered rules: the last matching rule wins.
+  // Ordered rules: the last matching rule wins. The built-in base policy
+  // (allow-all, then read asks for *.env / *.env.* and allow for
+  // *.env.example) is prepended to every agent, so only rules that add
+  // coverage are listed here. Layout principle: sudo allow first, then every
+  // gate, then denies last — a later rule always beats an earlier one.
   "permissions": [
-    { "action": "*", "resource": "*", "effect": "allow" },
+    // General sudo runs unattended. NOTE: this line adds no coverage over the
+    // prepended allow-all base policy — it is not a gate. Making `sudo *` ask
+    // is the only complete sudo gate, but it would prompt on every sudo during
+    // a pave window; while the OS-level grant is time-boxed (pave, see
+    // README), the targeted gates below carry the safety. There is NO
+    // standing sudoers grant on this host (an earlier comment claiming
+    // ~/sudoers-allow-general.sudoers was stale; removed 2026-12-08).
+    { "action": "shell", "resource": "sudo *", "effect": "allow" },
 
-    // Secrets: ask before reading real env files, allow the template, and
-    // hard-deny machine-local OpenCode service credentials.
-    { "action": "read", "resource": "*.env", "effect": "ask" },
-    { "action": "read", "resource": "*.env.*", "effect": "ask" },
-    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    // Secrets: hard-deny machine-local OpenCode service credentials and the
+    // ~/.secrets directory (env-file read gates come from the base policy).
     { "action": "read", "resource": "*service.json", "effect": "deny" },
+    { "action": "read", "resource": "*.secrets/*", "effect": "deny" },
 
     // Shell can read the same secrets, so gate commands that mention them or
     // dump the environment. This is best-effort matching, not a sandbox.
     { "action": "shell", "resource": "*.env", "effect": "ask" },
     { "action": "shell", "resource": "*.env *", "effect": "ask" },
     { "action": "shell", "resource": "*.env.*", "effect": "ask" },
-    { "action": "shell", "resource": "env", "effect": "ask" },
     { "action": "shell", "resource": "env *", "effect": "ask" },
-    { "action": "shell", "resource": "printenv", "effect": "ask" },
     { "action": "shell", "resource": "printenv *", "effect": "ask" },
+    // Sudo variants: the patterns above anchor at the command start, so they
+    // never match `sudo env` / `sudo printenv`.
+    { "action": "shell", "resource": "sudo env", "effect": "ask" },
+    { "action": "shell", "resource": "sudo env *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo printenv", "effect": "ask" },
+    { "action": "shell", "resource": "sudo printenv *", "effect": "ask" },
+    { "action": "shell", "resource": "*.secrets/*", "effect": "ask" },
 
-    // General sudo runs unattended. An operator-installed grant enables it at
-    // the OS level (see ~/sudoers-allow-general.sudoers); the firebreak rules
-    // further down keep the catastrophic commands guarded.
-    { "action": "shell", "resource": "sudo *", "effect": "allow" },
-    { "action": "shell", "resource": "rm -rf *", "effect": "ask" },
-    { "action": "shell", "resource": "rm -r *", "effect": "ask" },
+    // Recursive-remove and dangerous-surface gates as payload substrings:
+    // literal verb-position gates missed whitespace runs, option prefixes,
+    // wrappers, and flag-order variants (sweep 2026-12-08). Ask = safe
+    // direction; false positives prompt rather than slip through.
+    { "action": "shell", "resource": "*rm -*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *rm *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo -*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo bash*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo sh*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo su*", "effect": "ask" },
+    { "action": "shell", "resource": "*dd if=*", "effect": "ask" },
+    { "action": "shell", "resource": "*dd of=*", "effect": "ask" },
+    { "action": "shell", "resource": "chmod *777*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *halt*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *shutdown*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *poweroff*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *reboot*", "effect": "ask" },
     { "action": "shell", "resource": "git push *", "effect": "ask" },
     { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
     { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    // Flag-before-verb git forms (git -C repo push) escape verb-position gates.
+    { "action": "shell", "resource": "git * push*", "effect": "ask" },
+    { "action": "shell", "resource": "git * reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "git * clean*", "effect": "ask" },
     { "action": "shell", "resource": "npm publish *", "effect": "ask" },
-    { "action": "shell", "resource": "docker run *", "effect": "ask" },
-    { "action": "shell", "resource": "docker rm *", "effect": "ask" },
-    { "action": "shell", "resource": "docker rmi *", "effect": "ask" },
-    { "action": "shell", "resource": "docker stop *", "effect": "ask" },
-    { "action": "shell", "resource": "docker kill *", "effect": "ask" },
-    { "action": "shell", "resource": "docker push *", "effect": "ask" },
-    { "action": "shell", "resource": "docker system prune*", "effect": "ask" },
-    { "action": "shell", "resource": "docker volume rm *", "effect": "ask" },
-    { "action": "shell", "resource": "docker compose up *", "effect": "ask" },
-    { "action": "shell", "resource": "docker compose down *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl apply *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl delete *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl create *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl replace *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl patch *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl edit *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl scale *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl rollout *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl exec *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl drain *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl cordon *", "effect": "ask" },
-    { "action": "shell", "resource": "kubectl taint *", "effect": "ask" },
-    { "action": "shell", "resource": "terraform apply *", "effect": "ask" },
-    { "action": "shell", "resource": "terraform destroy *", "effect": "ask" },
-    { "action": "shell", "resource": "chmod 777 *", "effect": "ask" },
-    { "action": "shell", "resource": "dd *", "effect": "ask" },
+    // Broad tool asks: flag-before-verb forms (`kubectl -n prod delete ...`)
+    // escape verb-position gates; a broad ask is the only complete
+    // config-only coverage. Noisy on read-only subcommands by design.
+    { "action": "shell", "resource": "docker *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl *", "effect": "ask" },
+    { "action": "shell", "resource": "terraform *", "effect": "ask" },
 
-    // Firebreak: even with unattended sudo, these stay guarded.
-    // (After the "sudo *" allow above, so the last match wins.)
-    { "action": "shell", "resource": "sudo mkfs*", "effect": "deny" },
-    { "action": "shell", "resource": "sudo rm -rf /*", "effect": "deny" },
-    { "action": "shell", "resource": "sudo rm -rf *", "effect": "ask" },
-    { "action": "shell", "resource": "sudo dd *", "effect": "ask" },
+    // Sudo variants of the destructive asks above: `docker rm *` never matches
+    // `sudo docker rm ...`, so without these the sudo allow swallows them.
+    // Per-tool wildcards guard the whole sudo surface (`sudo docker ps` asks
+    // too). These must stay ABOVE the deny firebreaks: `sudo rm -r *` also
+    // matches `sudo rm -rf /...`, and a later rule must not downgrade the deny.
+    // Sudo variants of the destructive asks above.
+    { "action": "shell", "resource": "sudo npm publish *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo docker *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo kubectl *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo terraform *", "effect": "ask" },
     { "action": "shell", "resource": "sudo git push *", "effect": "ask" },
     { "action": "shell", "resource": "sudo git reset --hard *", "effect": "ask" },
     { "action": "shell", "resource": "sudo git clean *", "effect": "ask" },
-    { "action": "shell", "resource": "sudo shutdown *", "effect": "ask" },
-    { "action": "shell", "resource": "sudo reboot *", "effect": "ask" },
-    { "action": "shell", "resource": "sudo poweroff *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo chmod *777*", "effect": "ask" },
+
+    // Firebreak: even with unattended sudo, these stay guarded. The sudo allow
+    // sits at the top of the array; these denies win by last match.
+    // Firebreak denies LAST (last match wins): even with the sudo allow above
+    // these stay guarded. Known limitations (recorded, not fixed): escaped or
+    // quoted spellings, aliases and variables, `find -delete`/`shred`,
+    // `init 0`, case variants, `*service.json*` and `*mk*fs*` false positives
+    // on harmless mentions (observed: a read-only grep containing the literal
+    // string was gated). Matching is best-effort, not a sandbox.
+    { "action": "shell", "resource": "*mk*fs*", "effect": "deny" },
+    { "action": "shell", "resource": "sudo *rm -*r* /*", "effect": "deny" },
+    { "action": "shell", "resource": "sudo *rm -*R* /*", "effect": "deny" },
 
     // Never format a disk or expose service.json via shell.
     { "action": "shell", "resource": "*service.json*", "effect": "deny" },
@@ -145,7 +168,6 @@
   "mcp": {
     "timeout": {
       "startup": 60000,
-      "catalog": 30000,
       "execution": 900000
     },
     "servers": {
@@ -153,8 +175,7 @@
       "context7": {
         "type": "remote",
         "url": "https://mcp.context7.com/mcp",
-        "oauth": false,
-        "pool": true
+        "oauth": false
       },
 
       // Search real code across public GitHub repositories.
@@ -165,12 +186,13 @@
         "oauth": false
       },
 
-      // Ask questions about any public GitHub repository.
-      // Enabled on request; its server instructions are large.
+      // Ask questions about any public GitHub repository. Disabled by default
+      // because its server instructions are large; flip `disabled` on request.
       "deepwiki": {
         "type": "remote",
         "url": "https://mcp.deepwiki.com/mcp",
-        "oauth": false
+        "oauth": false,
+        "disabled": true
       },
 
       // Real browser automation and accessibility snapshots.
@@ -185,6 +207,11 @@
           "--headless",
           "--isolated",
           // Headless and isolated, so the sandbox tradeoff is contained.
+          // This host allows unprivileged user namespaces (max_user_namespaces
+          // > 0, no apparmor/sysctl gate), so the Chromium sandbox would
+          // probably launch without this flag; removing it needs a
+          // browser-launch regression test first (sweep 2026-12-08), so the
+          // flag stays for now.
           "--no-sandbox"
         ],
         "environment": {
@@ -199,14 +226,15 @@
         "command": [
           "npx",
           "-y",
-          "@modelcontextprotocol/server-memory@2.2.2"
+          "@modelcontextprotocol/server-memory@2.2.3"
         ],
         "environment": {
           "MEMORY_FILE_PATH": "{env:HOME}/.local/share/opencode/memory.jsonl"
         }
       },
 
-      // Chrome performance/network traces. Enabled on request.
+      // Chrome performance/network traces. Disabled by default; flip
+      // `disabled` on request.
       "chrome-devtools": {
         "type": "local",
         "command": [
@@ -215,13 +243,46 @@
           "chrome-devtools-mcp@1.15.0",
           "--headless",
           "--isolated"
-        ]
+        ],
+        "disabled": true
       },
 
       // Sentry errors, traces, and logs. Authenticate with /mcps if needed.
       "sentry": {
         "type": "remote",
         "url": "https://mcp.sentry.dev/mcp"
+      },
+      // PikPak cloud storage. Auth: long-lived bearer token in
+      // ~/.secrets/pikpak-token (chmod 600), kept out of this file via {file:}.
+      "pikpak": {
+        "type": "remote",
+        "url": "https://pikpak.ai/mcp",
+        // Header-credential-only server: OAuth discovery would be dead weight.
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:~/.secrets/pikpak-token}"
+        }
+      },
+      // Hex's built-in read-only meetings MCP (local transcripts, no API key).
+      "hex": {
+        "type": "local",
+        "command": [
+          "/home/marius/.local/bin/hex",
+          "mcp"
+        ]
+      },
+
+      "browse": {
+        "type": "local",
+        "command": [
+          "/home/marius/.local/bin/browse",
+          "mcp"
+        ],
+        "cwd": "/home/marius",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
       }
     }
   }

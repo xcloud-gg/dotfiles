@@ -1,14 +1,15 @@
 ---
 name: Architecture
-description: Evaluate system design, boundaries, data flow, and tradeoffs before committing to an implementation
+description: Use when evaluating system design, boundaries, data flow, or tradeoffs before committing to an implementation
 ---
 
 # Architecture
 
 Use for new subsystems, cross-cutting changes, scaling problems, and decisions
-that are expensive to reverse.
+that are expensive to reverse. For topology diagrams and design handoffs, use
+`designer`.
 
-## Describe the system as it is
+## 1. Describe the system as it is
 
 - Entry points and actors.
 - Data flow: where data is created, transformed, stored, and read.
@@ -20,7 +21,7 @@ that are expensive to reverse.
 Ground every claim in code or configuration. A diagram that is not true is worse
 than none.
 
-## Evaluate options
+## 2. Evaluate options
 
 For each viable option, state:
 
@@ -33,12 +34,12 @@ For each viable option, state:
 Prefer the simplest design that meets the actual requirement. Do not add a
 queue, cache, service, or abstraction for a problem you do not have.
 
-## Decide and record
+## 3. Decide and record
 
 Write a short ADR: context, decision, alternatives, consequences. Include the
 migration path and how you will know the decision was wrong.
 
-## Review questions
+## 4. Review questions
 
 What is the source of truth? What happens on partial failure? How does this
 scale by 10x? What is the rollback? Who operates it at 3 a.m.?

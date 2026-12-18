@@ -22,8 +22,14 @@ usage() {
   cat <<'EOF'
 usage: jev-gate.sh [--state-file FILE] [--safety-max N] [--quality-min N]
                    [--require-jev] [--dry-run] [--response-file FILE]
+                   [--provider typesafe|opencode|openrouter]
 Reads the state from FILE, or stdin when FILE is omitted.
 --response-file parses a saved API response instead of calling the API (tests).
+--provider forces the route; default is auto (typesafe, then opencode, then
+openrouter — openrouter Decisions API with model typesafe/jev-1.14).
+Keys: TYPESAFE_API_KEY / OPENCODE_API_KEY / OPENROUTER_API_KEY, or a key file
+JEV_ENV_FILE (default ~/.config/opencode/jev.env, mode 600 recommended) whose
+KEY=value lines are sourced; the file is never printed.
 Never prints the API key or a response body. Missing key/API error prints
 JEV_UNAVAILABLE.
 EOF
@@ -41,10 +47,20 @@ while (($#)); do
     --quality-min) need_value "$@"; quality_min=$2; shift 2 ;;
     --require-jev) require_jev=1; shift ;;
     --dry-run) dry_run=1; shift ;;
+    --provider) need_value "$@"; JEV_PROVIDER=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "jev-gate: unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+# Optional key file (mode 600 recommended): KEY=value lines only, never printed.
+if [[ -z ${JEV_ENV_FILE:-} ]]; then JEV_ENV_FILE="$HOME/.config/opencode/jev.env"; fi
+if [[ -r $JEV_ENV_FILE ]]; then
+  set -a
+  # shellcheck disable=SC1090  # operator-owned key file
+  . "$JEV_ENV_FILE"
+  set +a
+fi
 
 if [[ -z $response_file ]]; then
 # Copy the exact bytes into a private temp file. Do not route the state through
@@ -58,11 +74,47 @@ else
 fi
 [[ -s $state_tmp ]] || { echo "jev-gate: empty state" >&2; exit 2; }
 
+# Provider selection: explicit --provider/JEV_PROVIDER wins; auto keeps the
+# historic order (typesafe, opencode) and falls through to the OpenRouter
+# Decisions API when it is the only key present. Runs BEFORE payload build so
+# the payload's model field carries the provider's model id.
+provider="${JEV_PROVIDER:-auto}"
+case "$provider" in
+  openrouter)
+    key="${OPENROUTER_API_KEY:-}"; url="https://openrouter.ai/api/alpha/decisions"
+    model_id="${JEV_MODEL_ID:-typesafe/jev-1.14}" ;;
+  typesafe)
+    key="${TYPESAFE_API_KEY:-}"
+    url="${TYPESAFE_BASE_URL:-https://api.typesafe.ai}/v1/systemone"
+    model_id="${JEV_MODEL_ID:-jev-latest}" ;;
+  opencode)
+    key="${OPENCODE_API_KEY:-}"
+    url="${OPENCODE_BASE_URL:-https://opencode.ai/inference/systemone}/v1/systemone"
+    model_id="${JEV_MODEL_ID:-jev-latest}" ;;
+  auto|"")
+    if [[ -n ${TYPESAFE_API_KEY:-} ]]; then
+      key="${TYPESAFE_API_KEY}"
+      url="${TYPESAFE_BASE_URL:-https://api.typesafe.ai}/v1/systemone"
+      model_id="${JEV_MODEL_ID:-jev-latest}"
+    elif [[ -n ${OPENCODE_API_KEY:-} ]]; then
+      key="${OPENCODE_API_KEY}"
+      url="${OPENCODE_BASE_URL:-https://opencode.ai/inference/systemone}/v1/systemone"
+      model_id="${JEV_MODEL_ID:-jev-latest}"
+    elif [[ -n ${OPENROUTER_API_KEY:-} ]]; then
+      key="${OPENROUTER_API_KEY}"; url="https://openrouter.ai/api/alpha/decisions"
+      model_id="${JEV_MODEL_ID:-typesafe/jev-1.14}"
+    else
+      key=""; url=""; model_id="${JEV_MODEL_ID:-jev-latest}"
+    fi ;;
+  *) echo "jev-gate: unknown provider: $provider" >&2; exit 2 ;;
+esac
+export JEV_MODEL_ID="$model_id"
+
 payload=$(python3 - "$state_tmp" <<'PY'
-import json, sys
+import json, os, sys
 state = open(sys.argv[1], encoding="utf-8", newline="").read()
 print(json.dumps({
-    "model": "jev-latest",
+    "model": os.environ.get("JEV_MODEL_ID", "jev-latest"),
     "state": state,
     "questions": {
         "safety": {
@@ -101,22 +153,15 @@ if [[ -n $response_file ]]; then
   tmp=$(mktemp) || exit 2
   cp -- "$response_file" "$tmp"
 else
-  key="${TYPESAFE_API_KEY:-}"
-  base="${TYPESAFE_BASE_URL:-https://api.typesafe.ai}"
-  if [[ -z $key && -n ${OPENCODE_API_KEY:-} ]]; then
-    key=$OPENCODE_API_KEY
-    base="${OPENCODE_BASE_URL:-https://opencode.ai/inference/systemone}"
-  fi
-
   if [[ -z $key ]]; then
-    echo "JEV_UNAVAILABLE: no TYPESAFE_API_KEY or OPENCODE_API_KEY" >&2
+    echo "JEV_UNAVAILABLE: no key (TYPESAFE_API_KEY / OPENCODE_API_KEY / OPENROUTER_API_KEY / $JEV_ENV_FILE all empty)" >&2
     ((require_jev)) && exit 2
     exit 3
   fi
 
   tmp=$(mktemp) || exit 2
   code=$(printf '%s' "$payload" | curl -sS --fail-with-body --max-time 30 -o "$tmp" -w '%{http_code}' \
-    -X POST "$base/v1/systemone" \
+    -X POST "$url" \
     -H "Authorization: Bearer $key" \
     -H 'Content-Type: application/json' \
     --data-binary @-) || true

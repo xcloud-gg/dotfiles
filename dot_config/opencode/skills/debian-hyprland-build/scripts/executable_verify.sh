@@ -8,8 +8,9 @@ if [ "$(hostname)" != "loki" ]; then
 fi
 
 fail=0
+skips=0
 pass() { printf 'PASS  %s\n' "$1"; }
-skip() { printf 'SKIP  %s\n' "$1"; }
+skip() { printf 'SKIP  %s\n' "$1"; skips=$((skips+1)); }
 bad()  { printf 'FAIL  %s\n' "$1"; fail=1; }
 check() {
     local name="$1"
@@ -17,7 +18,13 @@ check() {
     if "$@" >/dev/null 2>&1; then pass "$name"; else bad "$name"; fi
 }
 
-check "Hyprland 0.55.2" bash -c "hyprland --version | grep -q '0.55.2'"
+hyver="$(hyprland --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)"
+printf 'INFO  Hyprland version: %s\n' "${hyver:-unknown}"
+if [ -n "$hyver" ] && awk -v v="$hyver" 'BEGIN{split(v,a,".");split("0.55.2",b,".");for(i=1;i<=3;i++){ai=a[i]+0;bi=b[i]+0;if(ai>bi)exit 0;if(ai<bi)exit 1}exit 0}'; then
+    pass "Hyprland >= 0.55.2"
+else
+    bad "Hyprland >= 0.55.2 (found ${hyver:-none})"
+fi
 check "DMS CLI" dms version
 check "Chrome Dev" bash -c "google-chrome-unstable --version | grep -q 'Google Chrome'"
 check "7zip" 7z i
@@ -31,9 +38,9 @@ check "smartctl" test -x /usr/sbin/smartctl
 check "vulkaninfo" command -v vulkaninfo
 check "VA-API iHD" bash -c "vainfo 2>/dev/null | grep -q iHD"
 check "zram" bash -c "systemctl is-active --quiet zramswap && grep -q zram /proc/swaps"
-check "Dux sources" test -f /etc/apt/sources.list.d/duxlabs.list
-check "Chrome source" test -f /etc/apt/sources.list.d/google-chrome-dev.list
-check "Quickshell pin" test -f /etc/apt/preferences.d/dux-quickshell
+check "Dux sources" bash -c "grep -Eq '^deb .*dux' /etc/apt/sources.list.d/duxlabs.list"
+check "Chrome source" bash -c "grep -q 'signed-by=' /etc/apt/sources.list.d/google-chrome-dev.list"
+check "Quickshell pin" bash -c "grep -Eq 'Pin-Priority: *-1' /etc/apt/preferences.d/dux-quickshell"
 check "fd symlink" test -L "$HOME/.local/bin/fd"
 check "bat symlink" test -L "$HOME/.local/bin/bat"
 
@@ -70,9 +77,11 @@ else
 fi
 
 echo
-if [ "$fail" -eq 0 ]; then
-    echo "RESULT: PASS"
-else
+if [ "$fail" -ne 0 ]; then
     echo "RESULT: FAIL"
+elif [ "$skips" -gt 0 ]; then
+    echo "RESULT: PASS_WITH_SKIPS ($skips skipped — material checks not run)"
+else
+    echo "RESULT: PASS"
 fi
 exit "$fail"

@@ -1,11 +1,13 @@
 ---
 name: Debugging
-description: Reproduce, isolate, and fix bugs by finding the root cause with evidence instead of guessing
+description: Use when software fails, misbehaves, or fails intermittently and a reproduced root-cause fix is required
 ---
 
 # Debugging
 
 Use when something fails, behaves unexpectedly, or only fails sometimes.
+Production outages: stabilize first per `incident-response`, then debug the
+cause here.
 
 ## 1. Reproduce
 
@@ -13,9 +15,18 @@ Get the exact failing command, input, environment, and output. A bug you cannot
 reproduce is a bug you cannot verify a fix for.
 
 ```sh
-# capture the failure verbatim
-<command> 2>&1 | tee /tmp/repro.log
+# capture the failure verbatim into a unique, access-controlled path
+log="$(mktemp /tmp/repro.XXXXXX.log)"   # mktemp: unique name, 0600 mode
+<command> 2>&1 | tee "$log"
 ```
+
+Redact secrets, tokens, and environment data before sharing or retaining the
+log; never commit it.
+
+**If it does not reproduce:** preserve artifacts (logs, core dumps, environment
+snapshot), run repeated or stress passes, mine historical logs, bisect versions,
+and add targeted instrumentation for the next occurrence. Do not declare a fix
+without a reproduction or a falsified hypothesis.
 
 Reduce the reproduction: remove inputs, config, and steps until only the
 essential failure remains. Keep the smallest failing case.

@@ -15,9 +15,13 @@
 # organisational boundary, not a hard security guarantee.
 set -euo pipefail
 
-# Grant the invoking operator by default (sudo sets SUDO_USER); fall back to
-# xcloud only for a direct root invocation.
-AGENT="${PAVE_USER:-${SUDO_USER:-xcloud}}"
+# Grant the invoking operator by default (sudo sets SUDO_USER). Refuse direct
+# root invocation without PAVE_USER rather than assuming a hard-coded account.
+AGENT="${PAVE_USER:-${SUDO_USER:-}}"
+if [[ -z $AGENT ]]; then
+  echo "error: set PAVE_USER (or invoke via sudo as the operator); no account is assumed." >&2
+  exit 2
+fi
 FRAG="/etc/sudoers.d/opencode-pave"
 SELF="/usr/local/sbin/pave-unlock"
 

@@ -11,8 +11,6 @@ end)
 
 hl.config({
 	input = {
-		-- empty inherits XKB_DEFAULT_LAYOUT (libxkbcommon), falls back to "us"
-		kb_layout = "",
 		numlock_by_default = true,
 		follow_mouse = 0,
 		-- dms/input.lua is required later and wins per key
@@ -22,13 +20,10 @@ hl.config({
 		},
 	},
 	general = {
-		gaps_in = 5,
-		gaps_out = 5,
 		border_size = 2,
 		layout = "dwindle",
 	},
 	decoration = {
-		rounding = 12,
 		active_opacity = 1.0,
 		inactive_opacity = 1.0,
 		shadow = {

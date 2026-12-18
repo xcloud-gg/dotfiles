@@ -1,6 +1,6 @@
 ---
 name: Refactoring
-description: Restructure code safely in small behavior-preserving steps, with a test safety net and verification after each step
+description: Use when restructuring code in small behavior-preserving steps, with a test safety net and verification after each step
 ---
 
 # Refactoring
@@ -21,6 +21,14 @@ bug fixes. If you find a bug, record it and finish the refactor first.
 2. Write the target design in one paragraph: what moves, what disappears, what
    the new boundaries are, and why it is better.
 3. List the steps. Each step should be independently verifiable and reversible.
+
+## Execute the loop
+
+1. Baseline: safety net green before the first edit.
+2. Target design written (Before you start, step 2).
+3. Step list agreed (step 3).
+4. Per step: make the change, run its narrowest check, commit or revert.
+5. Final: relevant suite plus a broader check; then Finish.
 
 ## Safe transformations
 

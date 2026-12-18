@@ -1,0 +1,30 @@
+" vifmrc — skeleton config (chezmoi: dot_config/vifm/vifmrc)
+" vifm is vim-like out of the box (hjkl, normal/visual modes, : commands),
+" so the defaults need no changes. Add your own mappings/options below.
+" Docs: :h inside vifm, or /usr/share/vifm/vifm-help.txt
+" Sample upstream config: /usr/share/vifm/vifmrc
+" Companion tool: sudo apt install vifm chafa
+
+" --- Editor for :view/:edit and friends (same logic as the sample vifmrc) ---
+if executable('nvim')
+    set vicmd=nvim
+elseif executable('vim')
+    set vicmd=vim
+endif
+
+" --- Image previews in the preview pane (press "e" on an image) ---
+" vifm's native graphics preview is sixel-based, which kitty does not
+" support, so render with chafa instead: text-art that works everywhere
+" (verified on vifm 0.14.3 / chafa 1.14.5).
+" chafa also handles SVG/AVIF/WebP/TIFF via its deps (librsvg2 etc.).
+" Experiment later: --size=WxH caps preview dimensions. For real image
+" rendering (not text-art) try replacing the command with:
+"   chafa --format kitty %c
+" (kitty graphics protocol; UNVERIFIED whether vifm's preview pane passes
+" the escape sequences through — test on one image before committing).
+if executable('chafa')
+    fileviewer *.png,*.jpg,*.jpeg,*.gif,*.bmp,*.webp,*.svg,*.avif,*.tiff chafa --format symbols %c
+endif
+
+" --- Your tweaks below ---
+" (mappings, colorscheme, set options, autocmds ...)

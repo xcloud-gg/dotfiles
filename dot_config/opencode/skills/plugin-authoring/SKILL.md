@@ -1,6 +1,6 @@
 ---
 name: Plugin Authoring
-description: Build OpenCode V2 server, TUI, GUI, and RPC plugins with tools, hooks, transforms, and safe lifecycle handling
+description: Use when building OpenCode V2 server, TUI, GUI, or RPC plugins with tools, hooks, transforms, and safe lifecycle handling
 ---
 
 # Plugin authoring
@@ -17,8 +17,9 @@ plugins/my-plugin/
 └── gui-experimental.cjs
 ```
 
-A local directory without `package.json` loads `server.ts`, `index.ts`, `tui.tsx`,
-or `rpc.ts` by file name. Global plugins live in `~/.config/opencode/plugins/`
+A local directory without `package.json` loads `server.ts`, `index.ts`,
+`tui.tsx` (or `tui.ts`), or `rpc.ts` by file name — `.ts` and `.tsx` are both
+accepted entry extensions. Global plugins live in `~/.config/opencode/plugins/`
 and load automatically.
 
 ```ts
@@ -45,6 +46,19 @@ export default Plugin.define({
   register definitions.
 - `ctx.storage` — durable JSON scoped to the plugin.
 - `ctx.permission.assert` — enforce the user's permission rules from a tool.
+- TUI/GUI plugins import from `@opencode/plugin/tui` and use the TUI context:
+  `context.ui.slot(...)` to mount views, `context.ui.router.register(...)` for
+  routes, and `context.keymap.layer(...)` for keybindings — a worked example is
+  `~/.config/opencode/plugins/progress/tui.tsx`.
+
+## Workflow
+
+1. Scaffold the plugin directory (Shape above).
+2. Implement the capability you need (Capabilities; TUI APIs for UI plugins).
+3. Handle cleanup and cancellation in the returned dispose function.
+4. Test in a real session: load, exercise the feature, reload config, check the
+   log.
+5. Install (Local install) and verify with `opencode plugin list`.
 
 ## Rules
 
@@ -60,5 +74,6 @@ export default Plugin.define({
 
 ## Local install
 
-Put the directory under `~/.config/opencode/plugins/` (auto-discovered) or add
-its path to `plugins` in `opencode.jsonc`. Verify with `opencode plugin list`.
+Put the directory under `~/.config/opencode/plugins/` (auto-discovered), or
+register a TUI plugin in `cli.json` under `plugins` (the `./herdr-opencode`
+entry is the live example). Verify with `opencode plugin list`.

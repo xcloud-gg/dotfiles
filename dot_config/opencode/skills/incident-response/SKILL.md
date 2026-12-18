@@ -1,6 +1,6 @@
 ---
 name: Incident Response
-description: Triage production failures, stabilize service, find the cause, and write a blameless postmortem
+description: Use when triaging production failures, stabilizing service, finding the cause, or writing a blameless postmortem
 ---
 
 # Incident response
@@ -31,7 +31,8 @@ conflicting changes.
 Use the timeline: what changed immediately before the first symptom? Check
 deploys, config changes, dependency status, certificate expiry, capacity, and
 traffic. Compare a failing instance with a healthy one. Follow the request path
-and find the first component that is wrong.
+and find the first component that is wrong. Once the service is stable, hand
+root-causing to the `debugging` skill's locate/hypothesize flow.
 
 ## 4. Mitigate
 

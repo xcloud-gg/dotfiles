@@ -17,6 +17,11 @@ with fresh context; do not make it rediscover the project.
 
 ## Advisor PLAN template
 
+The pipeline consumes the `PROCEED|ADJUST|STOP` subset of the advisor's
+canonical verdict set (`agents/advisor.md`: `PROCEED | ADJUST | STOP | APPROACH |
+INSUFFICIENT_EVIDENCE`). If the advisor returns `APPROACH`, treat it as
+`ADJUST`; `INSUFFICIENT_EVIDENCE` is `STOP`.
+
 ```text
 PLAN checkpoint (no durable edits yet).
 Task: <one sentence>
@@ -28,7 +33,8 @@ Decisions needed: <bullets>
 Return: VERDICT: PROCEED|ADJUST|STOP, then ≤8 findings with concrete fixes.
 ```
 
-Launch with the default seat (`opencode/tinsel-alpha-free`), save the
+Launch with the auto-routed funded cross-vendor seat selected by
+`skills/advisor/SKILL.md` §0 (orthogonal to the live session vendor), save the
 `sessionID` as `planThread`, and end the turn. Adopt only verified findings.
 
 ## Advisor DONE template

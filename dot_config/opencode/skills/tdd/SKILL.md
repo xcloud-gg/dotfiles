@@ -1,6 +1,6 @@
 ---
 name: Test-Driven Development
-description: Write failing tests first, implement the smallest passing change, then refactor with confidence
+description: "Use when implementing a feature or fix test-first: failing tests, smallest passing change, then refactor with confidence"
 ---
 
 # Test-driven development
@@ -32,15 +32,22 @@ Repeat in slices of minutes, not hours.
 
 ## Anti-patterns
 
-- Asserting only that no exception was thrown.
-- Snapshot tests for logic that should have explicit assertions.
-- Sleeping instead of waiting for a condition.
-- Sharing mutable state between tests.
-- Testing a mock's configuration instead of the code's behavior.
-- Weakening an assertion to make a failing test pass.
+- Asserting only that no exception was thrown. The suite stays green while the
+  output is wrong.
+- Snapshot tests for logic that should have explicit assertions. Snapshots drift
+  and bless regressions silently.
+- Sleeping instead of waiting for a condition. Flaky, slow tests that hide races.
+- Sharing mutable state between tests. Order-dependent failures and false
+  confidence.
+- Testing a mock's configuration instead of the code's behavior. Green tests
+  that prove nothing about production code.
+- Weakening an assertion to make a failing test pass. Deletes the only signal
+  the bug exists.
 
 ## Verification
 
-Run the narrowest test while iterating, then the package suite, then the full
-suite before declaring done. Report the exact commands and results. If a test
-reveals a product bug, report it; do not encode the bug as expected behavior.
+Select checks and report honestly per the `verification` skill. Tier command
+placeholders: narrowest `<narrowest-test-command>`, package
+`<package-suite-command>`, full `<full-suite-command>`. Report the exact
+commands and results. If a test reveals a product bug, report it; do not encode
+the bug as expected behavior.

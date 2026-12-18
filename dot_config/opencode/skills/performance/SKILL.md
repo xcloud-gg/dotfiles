@@ -8,7 +8,7 @@ description: Use when something is slow or memory-heavy, or a performance claim 
 Use when something is slow, uses too much memory, or must meet a latency or
 throughput target.
 
-## Measure first
+## 1. Measure first
 
 Never optimize from intuition. Establish:
 
@@ -25,7 +25,7 @@ py-spy record -o profile.svg -- python app.py
 EXPLAIN ANALYZE <query>;
 ```
 
-## Find the dominant cost
+## 2. Find the dominant cost
 
 - Profile, do not guess. Look for the widest bar or the hottest stack.
 - For I/O-bound work, check round trips, N+1 queries, serialization, and payload
@@ -33,7 +33,7 @@ EXPLAIN ANALYZE <query>;
 - For memory, check retention and allocation rate, not only peak usage.
 - For frontend, check bundle size, render blocking, layout shift, and long tasks.
 
-## Change one thing
+## 3. Change one thing
 
 Pick the smallest change that addresses the dominant cost. Common wins:
 
@@ -46,7 +46,7 @@ Pick the smallest change that addresses the dominant cost. Common wins:
 
 Do not add a cache, worker, or dependency before measuring that it helps.
 
-## Verify
+## 4. Verify
 
 Re-run the same benchmark under the same conditions. Report baseline, change,
 result, and variance. Watch for regressions in the other direction (memory,

@@ -1,6 +1,6 @@
 ---
 name: Security Audit
-description: Audit code and configuration for injection, access control, secret exposure, and unsafe defaults
+description: Use when code or config touches auth, input, files, network, secrets, or deployment; audit for injection, access control, secret exposure, and unsafe defaults
 ---
 
 # Security audit
@@ -8,7 +8,7 @@ description: Audit code and configuration for injection, access control, secret 
 Use when a change touches authentication, authorization, user input, files,
 network calls, secrets, or deployment configuration.
 
-## Scope first
+## 1. Scope first
 
 Map the attack surface:
 
@@ -17,7 +17,7 @@ Map the attack surface:
 - Sensitive assets: credentials, tokens, PII, payment data, internal APIs.
 - Privileged operations: file writes, shell execution, database writes, deploys.
 
-## Checklist
+## 2. Checklist
 
 **Injection**
 
@@ -57,9 +57,11 @@ Map the attack surface:
 
 - No default credentials, debug mode, or permissive CORS in production.
 - Security headers and TLS are enforced.
-- Dependencies are current and free of known critical advisories.
+- Dependencies are current and free of known critical advisories — check with
+  the ecosystem tool, e.g. `npm audit --production`, `osv-scanner -r .`, or
+  `govulncheck ./...`.
 
-## Report
+## 3. Report
 
 For each finding: severity, `path:line`, attack path, impact, remediation.
 Separate confirmed issues from patterns that need validation. End with the top

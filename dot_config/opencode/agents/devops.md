@@ -1,7 +1,7 @@
 ---
 description: Handles CI, containers, infrastructure, and deployment with rollback plans
 mode: subagent
-model: opencode/nemotron-3.5-super-vl-free
+model: opencode/nemotron-3.5-lightning-free
 permissions:
   - action: subagent
     resource: "*"

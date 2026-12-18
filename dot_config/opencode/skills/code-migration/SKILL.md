@@ -1,12 +1,13 @@
 ---
 name: Code Migration
-description: Port code between library versions, frameworks, or languages while preserving behavior and verifying each step
+description: Use when porting code from a named source version, framework, or language to a target, verifying behavior preservation at each step
 ---
 
 # Code migration
 
-Use for framework upgrades, API replacements, language ports, and large-scale
-mechanical changes.
+Use for framework upgrades, API replacements, and language ports. Use
+`refactoring` instead when no external API, version, framework, or language
+target changes (pure restructuring with no migration axis).
 
 ## 1. Define the target
 
@@ -15,15 +16,16 @@ mechanical changes.
 - The behavior that must not change, and the behavior that intentionally does.
 - The rollback: revert the commit, keep the old path behind a flag, or redeploy.
 
-Use Context7 for the target's current API and migration guide. Use Grep for real
-migrations in public repositories when the guide is thin.
+Use Context7 for the target's current API and migration guide. Use the
+`grep-app` MCP server (see `mcp-usage`) for real migrations in public
+repositories when the guide is thin.
 
 ## 2. Inventory the surface
 
 Find every usage of the old API:
 
 ```sh
-rg -n "oldSymbol|oldImport|oldConfigKey" --glob '!node_modules'
+rg -n "<old-symbol>|<old-import>|<old-config-key>" --glob '!node_modules'
 ```
 
 Classify: direct replacement, semantic change, no equivalent, and already

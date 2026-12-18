@@ -1,7 +1,7 @@
 ---
 description: Reviews changes for correctness, regressions, security, and missing tests
 mode: subagent
-model: opencode/nemotron-3.5-super-vl-free
+model: opencode/nemotron-3.5-lightning-free
 permissions:
   - action: edit
     resource: "*"

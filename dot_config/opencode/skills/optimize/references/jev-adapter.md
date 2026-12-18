@@ -24,6 +24,11 @@ Content-Type: application/json
 - OpenCode Console alternative: `OPENCODE_API_KEY` at
   `https://opencode.ai/inference/systemone/v1/systemone` (limited-time free
   `jev-1.13-free`).
+- OpenRouter Decisions API route: `OPENROUTER_API_KEY` (model
+  `typesafe/jev-1.14`); `--provider` forces a route, auto tries typesafe →
+  opencode → openrouter.
+- Key file: `JEV_ENV_FILE` (default `~/.config/opencode/jev.env`, mode 600
+  recommended) with `KEY=value` lines; the file is never printed.
 - Model IDs: `jev-latest` (aliases `jev-1.14.0`), `jev-1.13.0`.
 - Pricing: about $0.042 per 1M input tokens; output tokens are free.
 - No key on this host as of 2026-12-06. Do not invent one.
@@ -96,7 +101,7 @@ Jev approved a change it never saw.
 
 `jev-gateway` 0.6.0 targets stable OpenCode **v1.18.x** and states: "OpenCode v2
 is out of scope: no `previous_response_id` chaining, namespaces, or
-`additional_tools` behavior is assumed." This host runs 2.4.5. The gateway also
+`additional_tools` behavior is assumed." This host runs OpenCode V2 (currently v2.5.1; see `scripts/health-check.sh` for the pinned version). The gateway also
 disables V2 `CODE_MODE`/`NATIVE_LLM` and pins one upstream. Do not install it
 unless upstream ships a reviewed V2 plugin.
 

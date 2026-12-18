@@ -18,5 +18,7 @@ Load the `pave` skill and follow its flow exactly:
 5. Run `~/.config/opencode/skills/pave/pave.sh` to generate the fragment, then
    hand the operator the one-time install + verify + expiry commands.
 
-Never request `NOPASSWD: ALL` or wildcard command arguments, and never apply a
-sudoers change yourself — only the operator can.
+Never request `NOPASSWD: ALL` or wildcard command arguments yourself — a broad
+grant is acceptable only as an explicit, separately confirmed operator decision
+(see AGENTS.md) — and never apply a sudoers change yourself; only the operator
+can.

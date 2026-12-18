@@ -19,11 +19,6 @@ for f in \
   dot_config/qt6ct/qt6ct.conf.tmpl \
   dot_config/opencode/create_private_cli.json \
   dot_config/opencode/commands/advisor.md \
-  dot_config/opencode/commands/advisor/plan.md \
-  dot_config/opencode/commands/advisor/blind.md \
-  dot_config/opencode/commands/advisor/stuck.md \
-  dot_config/opencode/commands/advisor/done.md \
-  dot_config/opencode/commands/advisor/panel.md \
   dot_config/opencode/skills/advisor/SKILL.md \
   dot_config/opencode/commands/optimize.md \
   dot_config/opencode/skills/optimize/SKILL.md \
@@ -566,13 +561,24 @@ else
   ok "opencode auth/state not tracked"
 fi
 
-# 7. The advisor commands pick a checkpoint and leave every other rule to the
-#    advisor skill, so the two cannot drift apart.
+# 7. The single /advisor command defers all routing and policy to the advisor
+#    skill, drops greedy $1, and has no redundant /advisor/<checkpoint> files.
 if grep -qiE 'sessionID|end your turn|routing table|model.? override|byte-identical' \
-  dot_config/opencode/commands/advisor.md dot_config/opencode/commands/advisor/*.md; then
-  bad "advisor commands copy policy that belongs in the advisor skill"
+  dot_config/opencode/commands/advisor.md; then
+  bad "advisor command copies policy that belongs in the advisor skill"
 else
-  ok "advisor commands defer policy to the advisor skill"
+  ok "advisor command defers policy to the advisor skill"
+fi
+if grep -q '\$1' dot_config/opencode/commands/advisor.md; then
+  bad "advisor command still uses greedy \$1 placeholder"
+else
+  ok "advisor command uses \$ARGUMENTS without greedy \$1"
+fi
+if [[ -d dot_config/opencode/commands/advisor ]] \
+  && [[ -n $(find dot_config/opencode/commands/advisor -maxdepth 1 -name '*.md' 2>/dev/null) ]]; then
+  bad "legacy /advisor/<checkpoint> subcommands still present"
+else
+  ok "single unified /advisor command (no legacy subcommands)"
 fi
 
 # The advisor skill must keep the final check outside its cap and the finish
@@ -588,8 +594,8 @@ else
   bad "advisor skill lost its final-check exemption or finish loop"
 fi
 
-# 8. The Advisor menu only names a command. It must never fill the prompt,
-#    send a prompt, run another command or start an advisor.
+# 8. The Advisor menu only names the unified /advisor command. It must never
+#    fill the prompt, send a prompt, run another command or start an advisor.
 menu=dot_config/opencode/plugins/advisor-menu/tui.ts
 if grep -q 'ui\.dialog\.alert' "$menu" \
   && ! grep -qE 'insertText|setText|setCursor|plainText|currentFocused|session\.prompt|\.prompt\(|prompt\.submit|dispatch\(|subagent|ComposerEdit' "$menu"; then
@@ -597,10 +603,13 @@ if grep -q 'ui\.dialog\.alert' "$menu" \
 else
   bad "advisor menu can fill the prompt, send a prompt or start work"
 fi
-for checkpoint in plan blind stuck done panel; do
-  grep -q "\"/advisor/$checkpoint\"" "$menu" \
-    && ok "advisor menu names /advisor/$checkpoint" || bad "advisor menu lacks /advisor/$checkpoint"
-done
+grep -q '"/advisor"' "$menu" \
+  && ok "advisor menu names /advisor" || bad "advisor menu lacks /advisor"
+if grep -qE '"/advisor/(plan|blind|stuck|done|panel)"' "$menu"; then
+  bad "advisor menu still names removed /advisor/<checkpoint> subcommands"
+else
+  ok "advisor menu has no legacy /advisor/<checkpoint> entries"
+fi
 
 # 9. Every pinned chat model ID and every active route in the advisor routing
 #    table must be one OpenCode lists and must have a recorded passing

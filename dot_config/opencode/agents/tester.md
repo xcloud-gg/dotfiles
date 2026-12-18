@@ -1,7 +1,7 @@
 ---
 description: Writes and repairs tests, then runs the narrowest meaningful verification
 mode: subagent
-model: opencode/nemotron-3.5-super-vl-free
+model: opencode/nemotron-3.5-lightning-free
 permissions:
   - action: subagent
     resource: "*"

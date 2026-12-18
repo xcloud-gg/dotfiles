@@ -1,6 +1,6 @@
 ---
 name: Code Review
-description: Review diffs and pull requests for correctness, regressions, security, and missing tests, with severity-ranked findings
+description: Use when reviewing a working-tree diff, commit range, or pull request, producing severity-ranked findings and a verdict
 ---
 
 # Code review
@@ -8,22 +8,25 @@ description: Review diffs and pull requests for correctness, regressions, securi
 Use for any review request: a working-tree diff, a commit range, or a pull
 request.
 
-## Get the right scope
+## 1. Get the right scope
 
 ```sh
 git status --short
 git diff --stat
 git diff                 # unstaged
 git diff --cached        # staged
-git log --oneline base..HEAD
-git diff base...HEAD     # full PR diff
+git log --oneline <base-branch>..HEAD
+git diff <base-branch>...HEAD     # full PR diff
 ```
+
+Derive `<base-branch>` from the PR target branch or the repository default
+branch.
 
 Read the changed files in full, not only the hunks. Then read callers, tests,
 types, and configuration that constrain the change. A diff that looks correct in
 isolation often breaks a caller.
 
-## What to check, in order
+## 2. What to check, in order
 
 1. **Correctness.** Wrong logic, bad assumptions, edge cases, empty/null input,
    off-by-one, async ordering, error propagation, resource cleanup.
@@ -38,7 +41,7 @@ isolation often breaks a caller.
 6. **Maintainability.** Unnecessary abstraction, duplication, naming, dead code,
    inconsistency with local style.
 
-## How to report
+## 3. How to report
 
 For each finding:
 
@@ -58,7 +61,7 @@ Rules:
 - If you are unsure, state the evidence that would settle it instead of guessing.
 - If you find nothing substantive, say so plainly.
 
-## Verdict
+## 4. Verdict
 
 End with one of: **approve**, **approve with nits**, or **request changes**,
 plus the single most important reason.

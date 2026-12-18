@@ -28,10 +28,12 @@ if ((${#paths[@]} == 0)); then
     "$HOME/.config/opencode"
     "$HOME/.config/herdr"
     "$HOME/.config/kitty/kitty.conf"
+    "$HOME/.config/hypr/xcloud"
     "$HOME/.config/hypr/dms/binds-user.lua"
     "$HOME/.bashrc"
     "$HOME/.profile"
     "$HOME/.config/environment.d"
+    "$HOME/docs"
   )
 fi
 

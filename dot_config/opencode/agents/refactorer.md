@@ -1,7 +1,7 @@
 ---
 description: Performs safe, behavior-preserving refactors with tests after each step
 mode: subagent
-model: opencode/nemotron-3.5-super-vl-free
+model: opencode/nemotron-3.5-lightning-free
 permissions:
   - action: subagent
     resource: "*"

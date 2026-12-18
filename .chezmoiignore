@@ -16,3 +16,6 @@ tests
 
 # Local auth/state must never be applied even if it appears in the source tree.
 .config/opencode/service.json
+
+# xdg-user-dirs rewrites this at login; treat the live output as canonical.
+.config/user-dirs.dirs

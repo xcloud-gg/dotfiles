@@ -19,9 +19,10 @@ readable summary. It checks:
    and `screen_detection_skipped == true`, then clean up the session.
 
 Any failure is a hard fail. Save the exact output as `gate1.log` in the review
-directory, run `tests/verify.sh` and save `verify.log`, then hash both in the
-artifact manifest. A witness must be able to audit the raw outputs, not just a
-summary.
+directory, run the scoped project's verify script if it has one (chezmoi scope:
+`~/.local/share/chezmoi/tests/verify.sh`) and save `verify.log`, then hash both
+in the artifact manifest. A witness must be able to audit the raw outputs, not
+just a summary.
 
 ## Gate 2 — independent review (always)
 
@@ -43,7 +44,13 @@ gates after any material edit; stale reviews do not count.
 
 ## Gate Jev — optional typed decision
 
-Run `scripts/jev-gate.sh --state-file <report>` only when a key exists. It is
+Relative script paths in this file resolve against the optimize skill
+directory (`~/.config/opencode/skills/optimize/`); absolute paths are used
+where a command is quoted for copy-paste.
+
+Run `~/.config/opencode/skills/optimize/scripts/jev-gate.sh --state-file <report>` only when a key exists
+(`TYPESAFE_API_KEY`, `OPENCODE_API_KEY`, `OPENROUTER_API_KEY`, or a
+`JEV_ENV_FILE` key file). It is
 never a substitute for Gate 1 or Gate 2. It rejects non-finite or out-of-range
 answers (`safety` outside 0..1, `quality` outside 0..2, unknown `route`) as
 `JEV_UNAVAILABLE`. `JEV_UNAVAILABLE` is non-passing and non-blocking unless

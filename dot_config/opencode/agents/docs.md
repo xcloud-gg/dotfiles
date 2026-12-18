@@ -1,7 +1,7 @@
 ---
 description: Writes and maintains READMEs, API docs, ADRs, guides, and changelogs
 mode: subagent
-model: opencode/deepseek-v4.1-flash-free
+model: console-deepseek/deepseek-flash
 permissions:
   - action: edit
     resource: "*"

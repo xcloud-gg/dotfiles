@@ -8,6 +8,16 @@ description: Use when changing CI pipelines, Dockerfiles, deployment config, or 
 Use for pipelines, Dockerfiles, manifests, infrastructure as code, and release
 configuration.
 
+## Workflow
+
+1. **Assess**: environment, blast radius, current state, secrets path, and the
+   rollback plan (see Before changing anything).
+2. **Change**: the smallest declarative edit that matches existing patterns.
+3. **Validate**: build/render/validate/dry-run locally (Verification below).
+4. **Deploy or roll back**: only with explicit approval; rollback first if the
+   change is wrong.
+5. **Report**: what changed, what was not tested live, and the rollback state.
+
 ## Before changing anything
 
 - Identify the environment, blast radius, and current state.
@@ -43,9 +53,11 @@ configuration.
 
 ## Verification
 
-Build the image or render the manifests. Run the tool's validate or dry-run.
-Run the pipeline's commands locally where possible. State clearly what was not
-tested against a live environment.
+Build or render locally, then validate without applying:
+`docker build -t <image> .`, `<iac> validate` (e.g. `terraform validate`),
+`kubectl apply --dry-run=server -f <manifest>`, and the pipeline's own commands.
+Run them locally where possible. State clearly what was not tested against a
+live environment.
 
-Never deploy to production, rotate credentials, or delete infrastructure without
-explicit approval.
+Production deploys, credential rotation, and infrastructure deletion stay behind
+the approval gate in `AGENTS.md`; the devops specifics above are the additions.

@@ -30,8 +30,8 @@ bad() { printf 'FAIL %s\n' "$*" >&2; fail=1; }
 screen() { tmux capture-pane -p -t "$session"; }
 send() { tmux send-keys -t "$session" "$@"; }
 
-# Palette order, first entry first.
-commands=(/advisor/stuck /advisor/panel /advisor/done /advisor/plan /advisor/blind)
+# Single unified Advisor palette entry.
+commands=(/advisor)
 
 tmux kill-session -t "$session" 2>/dev/null
 tmux new-session -d -s "$session" -x 220 -y 60 -c "$work" "$oc_bin"
@@ -57,7 +57,7 @@ choose() {  # WHERE ENTRY_INDEX EXPECTED_COMMAND [TEXT_ALREADY_TYPED]
   send C-u "Advisor"; sleep 2
   local shown
   shown=$(screen | grep -c 'Advisor: ')
-  if [[ $shown -ne 5 ]]; then bad "$1: the palette shows $shown Advisor entries, expected 5"; fi
+  if [[ $shown -ne 1 ]]; then bad "$1: the palette shows $shown Advisor entries, expected 1"; fi
   local i
   for i in $(seq 1 "$2"); do send Down; done
   send Enter; sleep 2
@@ -67,7 +67,7 @@ choose() {  # WHERE ENTRY_INDEX EXPECTED_COMMAND [TEXT_ALREADY_TYPED]
   else
     bad "$label did not show $3"
   fi
-  if screen | grep -qE '^[[:space:]]*┃[[:space:]]*/advisor/'; then
+  if screen | grep -qE '^[[:space:]]*┃[[:space:]]*/advisor'; then
     bad "$label put text into the prompt"
   fi
   if [[ -n ${4:-} ]] && ! screen | grep -qF -- "$4"; then
@@ -82,10 +82,8 @@ choose() {  # WHERE ENTRY_INDEX EXPECTED_COMMAND [TEXT_ALREADY_TYPED]
   if [[ -n ${4:-} ]]; then send C-c; sleep 1; fi
 }
 
-for i in 0 1 2 3 4; do
-  choose "home" "$i" "${commands[$i]}"
-done
-choose "home" 3 "/advisor/plan" "focus-note"
+choose "home" 0 "/advisor [focus]"
+choose "home" 0 "/advisor [focus]" "focus-note"
 
 # Ctrl+P must stay closed over a dialog that has a text field.
 dialog() {  # WHERE LEADER_KEY DIALOG_TITLE_PATTERN LABEL
@@ -123,10 +121,8 @@ if [[ -z $opened ]]; then
 fi
 ok "a session is open for the in-session checks"
 
-for i in 0 1 2 3 4; do
-  choose "session" "$i" "${commands[$i]}"
-done
-choose "session" 3 "/advisor/plan" "session-note"
+choose "session" 0 "/advisor [focus]"
+choose "session" 0 "/advisor [focus]" "session-note"
 # Inside a session, rename (Ctrl+R) is a dialog with a text field.
 send C-r; sleep 2
 if screen | grep -q 'Rename session'; then

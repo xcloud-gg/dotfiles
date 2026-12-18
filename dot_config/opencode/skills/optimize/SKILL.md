@@ -1,6 +1,6 @@
 ---
 name: Optimize Pipeline
-description: Run a bounded, reversible, multi-agent optimization pipeline on an explicit home-config scope when invoked via @optimize or /optimize; discovery, advisor PLAN, Jev and deterministic QA gates, refactoring, docs with BEFORE/AFTER diagrams, and a fresh advisor DONE witness.
+description: Use when the operator invokes @optimize or /optimize — run a bounded, reversible, multi-agent optimization pipeline on an explicit home-config scope with advisor PLAN, Jev and deterministic QA gates, refactoring, docs with BEFORE/AFTER diagrams, and a fresh advisor DONE witness.
 metadata:
   opencode/autoinvoke: false
 ---
@@ -18,20 +18,24 @@ It is deliberately hidden from auto-invocation.
 - **Allowlist only.** Default allowlist: `~/.config/opencode`, `~/.config/herdr`,
   `~/.config/kitty/kitty.conf`, `~/.config/hypr/xcloud/**`,
   `~/.config/hypr/dms/binds-user.lua`, `~/.bashrc`, `~/.profile`,
-  `~/.config/environment.d`, and `~/docs`. Anything else needs operator approval.
-- **Denylist always.** Never read, print, copy, or edit `service.json`,
-  `*.env`, `*.env.*`, `.ssh/**`, `gh/**`, `netbird/**`, `google-chrome*`,
-  DMS-generated files (except `~/.config/hypr/dms/binds-user.lua`), or the
-  OpenCode database/log contents. You may stat modes, never contents.
+  `~/.config/environment.d` (if present), and `~/docs`. Anything else needs
+  operator approval. Canonical list and denylist: `references/scope-safety.md`;
+  `scripts/backup.sh` defaults mirror it.
+- **Denylist always.** `references/scope-safety.md` is the single source — never
+  restate its globs here so they cannot drift. Never read, print, copy, or edit
+  service credentials, env files, SSH/gh/netbird/Chrome configs, DMS-generated
+  files (except `~/.config/hypr/dms/binds-user.lua`), or the OpenCode database,
+  log, prompt history, or tool-output contents. You may stat modes, never
+  contents.
 - **Chezmoi ownership.** Run `chezmoi managed <path>` first. Managed files are
   edited in `~/.local/share/chezmoi` and applied with
   `chezmoi apply -- <exact paths>`. Never run bare `chezmoi apply` while
   unrelated files are dirty. Unmanaged files are edited live.
-- **Back up first.** Run `scripts/backup.sh <out-dir> <touched paths>`; it
+- **Back up first.** Run `~/.config/opencode/skills/optimize/scripts/backup.sh <out-dir> <touched paths>` (script paths in this skill are absolute skill-dir paths); it
   preserves relative paths, archives the chezmoi source, and writes a recursive
   `MANIFEST.sha256`.
 - **Sanitize handoffs.** Before any reviewer or advisor call, run
-  `scripts/secret-scan.sh <artifact>`. A hit blocks the handoff; redact and
+  `~/.config/opencode/skills/optimize/scripts/secret-scan.sh <artifact>`. A hit blocks the handoff; redact and
   rescan. Never send raw `.env`, `service.json`, logs, or prompt history.
 - **No destructive actions.** No `rm -rf`, `git reset --hard`, force-push,
   service restart during active work, or permission change outside the explicit
@@ -71,14 +75,15 @@ Reject claims that do not cite a path, command, or URL.
 ### 2. Advisor PLAN (blocking, pre-write)
 
 Load the `advisor` skill. Send the sanitized plan (no secrets, ≤60 lines) to the
-default advisor seat: `opencode/tinsel-alpha-free`. If that seat fails at
-launch, report it as unavailable instead of silently rerouting to another
-vendor. **End the turn immediately.** Adopt only findings you can verify; reply
-at most once with evidence if a finding is wrong.
+auto-routed funded cross-vendor seat selected by `skills/advisor/SKILL.md` §0
+(computed from the **live** session vendor — never same-vendor). If the chosen
+explicit seat fails at launch, report it as unavailable instead of silently
+rerouting. **End the turn immediately.** Adopt only findings you can verify;
+reply at most once with evidence if a finding is wrong.
 
 ### 3. Backup and bounded implementation
 
-Create the backup with `scripts/backup.sh` and record the restore command. Apply
+Create the backup with `~/.config/opencode/skills/optimize/scripts/backup.sh` and record the restore command. Apply
 the smallest approved change.
 For managed files: edit the chezmoi source, then
 `chezmoi apply -- <exact paths>`. For unmanaged files: edit live. Never mix in
@@ -108,7 +113,8 @@ the acceptance criteria. It must use the `code-review` skill and return
 
 ### 6. Gate Jev — typed decision (optional, fail-closed)
 
-If `TYPESAFE_API_KEY` or `OPENCODE_API_KEY` is set:
+If `TYPESAFE_API_KEY`, `OPENCODE_API_KEY`, or `OPENROUTER_API_KEY` is set, or a key file exists at
+`JEV_ENV_FILE` (default `~/.config/opencode/jev.env`):
 
 ```sh
 ~/.config/opencode/skills/optimize/scripts/jev-gate.sh --state-file <report>
@@ -128,8 +134,8 @@ rounds, stop and ask the advisor (`STUCK`, same `sessionID`) instead of looping.
 
 ### 8. Docs and diagrams
 
-Launch `docs` with the `technical-writing` skill. It writes
-`~/docs/optimize-<scope>-<date>.md` containing:
+Ensure `~/docs` exists (`mkdir -p ~/docs`). Launch `docs` with the
+`technical-writing` skill. It writes `~/docs/optimize-<scope>-<date>.md` containing:
 
 - a BEFORE and an AFTER ASCII diagram,
 - a change table (file, before, after, reason, rollback),
@@ -157,3 +163,12 @@ material edit after DONE voids it; repeat the gates and a fresh DONE.
 
 End with: what changed, why, how it was verified, the advisor verdicts adopted or
 refuted with evidence, the docs path, and any remaining risk or follow-up.
+
+## Reference docs
+
+- `references/scope-safety.md` — allow/deny lists, ownership, backup/restore,
+  permission hardening, rollback.
+- `references/qa-rubric.md` — Gate 1/2/Jev rubric, artifacts, witness rules.
+- `references/briefs-and-diagrams.md` — subagent, advisor PLAN/DONE, and
+  diagram templates.
+- `references/jev-adapter.md` — Jev typed-decision gate details.

@@ -49,5 +49,12 @@ and the areas a reviewer should focus on. Keep the diff focused. Link the issue.
 - `git restore <path>` discards working-tree changes; confirm first.
 - `git revert` is safer than rewriting shared history.
 
-Ask before force-pushing, rewriting shared history, or deleting a branch with
-unmerged work.
+## Verify and report
+
+After any history or branch operation: `git status --short --branch`,
+`git log --oneline -5`, re-run the affected tests, and state what was not
+verified (e.g. remote state you could not fetch).
+
+Force-pushes, shared-history rewrites, and deleting branches with unmerged work
+stay behind the approval gate in `AGENTS.md`; the branch-specific rules above
+are the additions.

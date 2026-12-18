@@ -9,11 +9,19 @@ Use when prior context would save time: project conventions, decisions,
 non-obvious commands, recurring failures, and ownership. Do not use it as a log
 of the current session.
 
-## Retrieve first
+When to search memory first is governed by `AGENTS.md`; this skill covers the
+mechanics.
 
-Before starting a task in a familiar project, search memory for the project,
-module, or error. Ask for a specific entity or relation, not "everything".
-If memory conflicts with the code, trust the code and correct the memory.
+## Workflow
+
+1. **Retrieve**: on the `memory` MCP server, `search_nodes` for the project,
+   module, or error, then `open_nodes` (optionally `read_graph`) for the hits.
+   Ask for a specific entity or relation, not "everything".
+2. **Act** on the retrieved context, keeping it subordinate to the repository.
+3. **Store or update**: `create_entities` plus `add_observations` for new
+   durable facts; `delete_observations` for stale ones (How to store below).
+4. **Verify**: re-read the entity you wrote and confirm the observation landed
+   as intended.
 
 ## What to store
 
@@ -49,3 +57,8 @@ Use a small, stable entity model:
 - Review memory when a decision changes; remove what is no longer true.
 - Never let memory override current code, tests, or the user's instruction.
 - If the memory server is unavailable, continue without it and mention the gap.
+
+## Verify and report
+
+Re-read the entity you stored, confirm each observation landed, report conflicts
+resolved against code, and name any unavailable-server gap you worked around.

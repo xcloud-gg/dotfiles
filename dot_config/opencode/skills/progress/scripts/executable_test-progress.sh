@@ -4,8 +4,11 @@
 set -euo pipefail
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-S="$dir/progress.sh"
-[[ -x $S ]] || S="$dir/executable_progress.sh"
+S=""
+for cand in "$dir/progress.sh" "$dir/executable_progress.sh"; do
+  if [[ -f $cand ]]; then S=$cand; break; fi
+done
+[[ -n $S ]] || { echo "test-progress: progress.sh missing or not executable" >&2; exit 1; }
 root=$(mktemp -d)
 cleanup() {
   find "$root" -mindepth 1 -delete 2>/dev/null || true

@@ -18,8 +18,8 @@ RUNUSER="${RUNUSER:-runuser}"
 VERIFY_SECS="${VERIFY_SECS:-15}"
 TEST_MODE="${TEST_MODE:-0}"
 
-exec >>"$LOG" 2>&1
-
+# Logging belongs to the mutating branches only, so status/usage output keeps
+# reaching the terminal (sweep 2026-12-08).
 need_root() {
     if [ "$TEST_MODE" != "1" ] && [ "$(id -u)" -ne 0 ]; then
         echo "run as root" >&2
@@ -97,6 +97,7 @@ apply)
         exit 1
     }
 
+    exec >>"$LOG" 2>&1
     APPLYING=1
     "$IFDOWN" "$IF" || true
     pkill -f "wpa_supplicant.*-i *$IF" || true
@@ -131,6 +132,7 @@ rollback)
         exit 1
     fi
 
+    exec >>"$LOG" 2>&1
     # Preserve both configurations until ifupdown actually gets an IPv4.
     cp -a "$IFACE" "$NM_STATE"
     chmod 600 "$NM_STATE"

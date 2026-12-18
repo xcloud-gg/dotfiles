@@ -126,7 +126,7 @@ removes `.pre-nm`. The script never prints the PSK. Do not disable
 
 ## Recovery
 
-`scripts/restore-snapshot.sh` creates a writable
+`../scripts/restore-snapshot.sh` creates a writable
 `@rootfs-recover-<timestamp>` from `@rootfs-pre-hyprland-20261205` and leaves
 `@rootfs` untouched. Boot it with a one-time GRUB edit:
 `rootflags=subvol=@rootfs-recover-<timestamp>`.

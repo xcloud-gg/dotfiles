@@ -1,7 +1,7 @@
 ---
 description: Handles SQL, schemas, migrations, queries, and data analysis safely
 mode: subagent
-model: opencode/nemotron-3.5-super-vl-free
+model: opencode/nemotron-3.5-lightning-free
 permissions:
   - action: subagent
     resource: "*"
