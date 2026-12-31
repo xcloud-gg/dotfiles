@@ -11,10 +11,10 @@ global and applies to every project.
 ├── cli.json            # terminal UI preferences
 ├── AGENTS.md           # global operating instructions (always loaded)
 ├── .gitignore          # keeps service.json and logs out of git
-├── agents/             # 14 agent files (plus built-in build/plan/explore/general)
+├── agents/             # 19 configured agent files (plus built-in build/plan/explore/general)
 ├── commands/           # 25 slash commands (single auto-routing /advisor)
 ├── plugins/            # local plugins including the single-entry Advisor palette menu
-└── skills/             # 42 skills (35 general + 7 native Google agents-cli stage skills)
+└── skills/             # 70 skill directories
 ```
 
 `service.json` is written by the environment, not by this setup. It holds a
@@ -23,34 +23,46 @@ machine-local password in cleartext, is mode `600`, and is listed in
 
 ## Agents
 
+### Configured agents (`agents/*.md`)
+
 | Agent | Mode | Model | Use |
 | --- | --- | --- | --- |
-| `build` | primary | `console-deepseek/deepseek-flash` (default) | Default implementation agent |
-| `lead` | primary | `console-deepseek/deepseek-flash` | Orchestrates large tasks and delegates |
-| `plan` | primary | `console-deepseek/deepseek-flash` (default) | Read-only exploration and planning |
-| `architect` | subagent | `opencode/muse-ember-1.1-free` | Design options, tradeoffs, implementation plans |
-| `designer` | subagent | `opencode/muse-ember-1.1-free` | Design intent, ASCII diagrams, ADRs, discrepancy records, handoffs in the target workspace |
-| `reviewer` | subagent | `opencode/nemotron-3.5-lightning-free` | Cross-vendor severity-ranked code review |
-| `security` | subagent | `opencode/nemotron-3.5-lightning-free` | Cross-vendor adversarial security audit |
-| `debugger` | subagent | `opencode/nemotron-3.5-lightning-free` | Root-cause debugging with a regression test |
-| `advisor` | subagent | `google/gemini-4-neon` (default; auto-routed per task + live vendor via `/advisor` or `@advisor <model>`) | Cross-vendor second opinion |
-| `tester` | subagent | `opencode/nemotron-3.5-lightning-free` | Focused tests and verification |
-| `refactorer` | subagent | `opencode/nemotron-3.5-lightning-free` | Behavior-preserving refactors |
-| `docs` | subagent | `console-deepseek/deepseek-flash` | READMEs, API docs, ADRs, changelogs |
-| `frontend` | subagent | `opencode/nemotron-3.5-lightning-free` | UI implementation and browser verification |
-| `data` | subagent | `opencode/nemotron-3.5-lightning-free` | SQL, schemas, migrations, analysis |
-| `devops` | subagent | `opencode/nemotron-3.5-lightning-free` | CI, containers, infrastructure |
-| `researcher` | subagent | `opencode/subq-savant-1.4-free` | Current docs and prior art |
-| `explore` | subagent | `console-deepseek/deepseek-flash` | Fast codebase search and mapping |
-| `general` | subagent | `console-deepseek/deepseek-flash` | Multi-step background tasks |
+| `advisor` | subagent | `openai/gpt-6.3-astra` | Cross-vendor advisor (single seat; caller auto-routes or overrides the model via /advisor or @advisor). Rea… |
+| `architect` | subagent | `opencode/muse-ember-1.1-free` | Designs implementation plans, architecture, and tradeoff analyses without editing code |
+| `data` | subagent | `opencode/nemotron-3.5-lightning-free` | Handles SQL, schemas, migrations, queries, and data analysis safely |
+| `debugger` | subagent | `opencode/nemotron-3.5-lightning-free` | Finds root causes of bugs with reproduction, evidence, and a minimal verified fix |
+| `designer` | subagent | `opencode/muse-ember-1.1-free` | Turns a design brief into ASCII diagrams, design docs, ADRs, discrepancy records, and handoffs in the confi… |
+| `devops` | subagent | `opencode/nemotron-3.5-lightning-free` | Handles CI, containers, infrastructure, and deployment with rollback plans |
+| `docs-writer` | subagent | `opencode/flint-v1.1-free` | Writes and edits Markdown documentation/specifications only. Preserves structure and terminology; every cla… |
+| `docs` | subagent | `opencode/nemotron-3.5-lightning-free` | Writes and maintains READMEs, API docs, ADRs, guides, and changelogs |
+| `frontend` | subagent | `opencode/nemotron-3.5-lightning-free` | Builds and verifies frontend UI with accessibility, responsiveness, and real browser checks |
+| `implementer` | subagent | `opencode/deepseek-v4.1-flash-free` | Bounded coding subagent: smallest correct diff, existing conventions, tests actually run, evidence reported. |
+| `lead` | primary | `opencode/nemotron-3.5-lightning-free` | Orchestrates large tasks by delegating exploration, implementation, review, and verification |
+| `refactorer` | subagent | `opencode/nemotron-3.5-lightning-free` | Performs safe, behavior-preserving refactors with tests after each step |
+| `researcher` | subagent | `opencode/muse-ember-1.1-free#high` | Read-only evidence synthesis across local files and the web. Cites sources, separates fact from inference,… |
+| `reviewer` | subagent | `opencode/muse-ember-1.1-free#medium` | Read-only code/diff reviewer. Severity-ordered findings with file:line evidence; never edits, never approve… |
+| `security-reviewer` | subagent | `opencode/muse-ember-1.1-free#max` | Read-only security review of diffs and live host state: secrets, sudo/systemd, permissions, network exposur… |
+| `security` | subagent | `opencode/nemotron-3.5-lightning-free` | Audits code and configuration for security vulnerabilities and unsafe defaults |
+| `tester` | subagent | `opencode/nemotron-3.5-lightning-free` | Writes and repairs tests, then runs the narrowest meaningful verification |
+| `troubleshooter` | subagent | `opencode/muse-ember-1.1-free#max` | Diagnosis-first debugging on this host: reproduce, rank hypotheses, find root cause. Read-only; hands minim… |
+| `xcloud` | primary | `opencode/muse-ember-1.1-free#high` | Default primary xcloud (the CEO agent). Classifies requests, delegates to specialist subagents, synthesizes… |
+
+### Built-in agents (no `agents/*.md` file)
+
+| Agent | Mode | Model | Use |
+| --- | --- | --- | --- |
+| `build` | primary | `opencode/nemotron-3.5-lightning-free` (root default) | Default implementation agent |
+| `plan` | primary | `opencode/nemotron-3.5-lightning-free` (root default) | Read-only exploration and planning |
+| `explore` | subagent | `opencode/nemotron-3.5-lightning-free` (opencode.jsonc agents map) | Fast codebase search and mapping |
+| `general` | subagent | `opencode/nemotron-3.5-lightning-free` (opencode.jsonc agents map) | Multi-step background tasks |
 
 ### Cost-aware routing
 
-The default is a cheap, fast executor (`console-deepseek/deepseek-flash`). Stronger models are pinned
+The default is a cheap, fast executor (`opencode/nemotron-3.5-lightning-free`). Stronger models are pinned
 only where they pay off — architecture, adversarial review, and auto-routed
 advisor seats (`/advisor` picks checkpoint + best funded cross-vendor model
 dynamically from the live session vendor; `@advisor <model>` overrides). Every
-chat model ID in the table above answered a real request on 2026-12-09. No
+chat model ID in the table above answered a real request on 2026-12-31. No
 image-generation model is pinned: testing one costs money, and OpenCode picks an
 image model automatically when none is set. The paid `opencode/*` IDs and the
 preferred image model stay listed in the routing table until the workspace has

@@ -1,7 +1,7 @@
 ---
 description: Writes and maintains READMEs, API docs, ADRs, guides, and changelogs
 mode: subagent
-model: console-deepseek/deepseek-flash
+model: opencode/nemotron-3.5-lightning-free
 permissions:
   - action: edit
     resource: "*"

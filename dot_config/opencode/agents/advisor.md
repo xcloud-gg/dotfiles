@@ -1,7 +1,7 @@
 ---
 description: Cross-vendor advisor (single seat; caller auto-routes or overrides the model via /advisor or @advisor). Read-only, workspace-scoped, max 700-token verdict. Launch via the `advisor` skill.
 mode: subagent
-model: google/gemini-4-neon
+model: openai/gpt-6.3-astra
 steps: 12
 permissions:
   # Default-deny: strips edit, shell, subagent, execute, and mutating MCPs.

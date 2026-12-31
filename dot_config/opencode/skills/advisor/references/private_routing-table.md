@@ -9,7 +9,22 @@ points.
 Every model ID in the tables below answered one real request on 2026-12-09
 (`~/.local/share/chezmoi/tests/models-smoke.sh` → `~/.local/share/chezmoi/tests/models-smoke.txt`). Any ID missing from
 `opencode models` fails with `Model unavailable`. Catalog presence is not a
-funding check: re-verify funding before relying on a route.
+funding check: re-verify funding before relying on a route. `openai/gpt-6.3-astra`
+was smoke-tested OK on 2026-12-18; `openrouter/anthropic/claude-opus-5.6` was
+added 2026-12-31 as an explicit-only seat and still needs a funding smoke test.
+
+Funding status 2026-12-31 (smoke-tested today; supersedes the notes below where
+they conflict): DOWN — `console-deepseek/deepseek-flash` and
+`console-deepseek/deepseek-v4-pro` (Insufficient Balance), `google/gemini-4-neon`
+(prepay credits depleted), `opencode/subq-savant-1.4-free` (Model unavailable),
+`opencode-go/*` (balance empty). VERIFIED FUNDED today — `openai/gpt-6.2-astra`,
+`openai/gpt-6.3-astra`, `openrouter/anthropic/claude-opus-5.5`,
+`openrouter/anthropic/claude-fable-5.2`, `opencode/nemotron-3.5-lightning-free`,
+`opencode/muse-ember-1.1-free`, `opencode/iceman-free`, `opencode/flint-v1.1-free`,
+`opencode/deepseek-v4.1-flash-free`. Auto-routing: treat DOWN routes as unfunded
+and step ladders down to verified funded seats (host config re-pinned 2026-12-31:
+executor tier -> `opencode/nemotron-3.5-lightning-free`, advisor default ->
+`openai/gpt-6.3-astra`, research/troubleshoot -> `opencode/muse-ember-1.1-free`).
 
 Exhausted / unfunded as of 2026-12-09 (do not pin or auto-route):
 `opencode/deepseek-v4.1-flash-free`, `opencode/nemotron-3.5-super-vl-free`,
@@ -38,7 +53,10 @@ available) but is the costliest ($26.54/task, slowest, 274k-token verbosity) —
 **explicit-only** (`@advisor fable`), never an auto-ladder lead. `claude-opus-5.5`
 scores 59 (#10), below gemini/gpt (62), but leads agentic knowledge work
 (AA-Briefcase 1792) and agentic SWE (FrontierCode-AA 46.9%) — so it leads the
-code review / correctness / security / debugging ladder.
+code review / correctness / security / debugging ladder. `claude-opus-5.6` is
+available on the same `openrouter/anthropic/*` route (explicit alias `opus 5.6`)
+but is not yet smoke-tested for funding, so `claude-opus-5.5` stays the ladder
+lead and the generic `opus` alias until a smoke test passes.
 
 ### Executor & specialist tier (pinned in `opencode.jsonc` and `agents/*.md`)
 
@@ -67,8 +85,8 @@ families.
 | Task / checkpoint | Preference ladder — FRONTIER first, then best free (first non-executor funded seat wins) |
 | --- | --- |
 | Architecture, design, irreversible forks | `google/gemini-4-neon` → `opencode/muse-ember-1.1-free` → `opencode/nemotron-3.5-lightning-free` |
-| Code review, correctness, security, debugging | `openrouter/anthropic/claude-opus-5.5` → `openai/gpt-6.2-astra` → `opencode/nemotron-3.5-lightning-free` → `opencode/iceman-free` |
-| Data / SQL / migrations | `console-deepseek/deepseek-v4-pro` → `openai/gpt-6.2-astra` → `opencode/nemotron-3.5-lightning-free` |
+| Code review, correctness, security, debugging | `openrouter/anthropic/claude-opus-5.5` → `openai/gpt-6.3-astra` → `opencode/nemotron-3.5-lightning-free` → `opencode/iceman-free` |
+| Data / SQL / migrations | `console-deepseek/deepseek-v4-pro` → `openai/gpt-6.3-astra` → `opencode/nemotron-3.5-lightning-free` |
 | Research, docs, long context | `google/gemini-4-neon` → `opencode/subq-savant-1.4-free` → `opencode/muse-ember-1.1-free` |
 | Secondary panel / fallback alternates | `openai/gpt-6.3-astra` → `google/gemini-4-neon` → `console-deepseek/deepseek-v4-pro` → `opencode/muse-ember-1.1-free` → `opencode/iceman-free` |
 
@@ -89,10 +107,11 @@ providers in order: `google/*` (never `console-google/*`), funded `openai/*`
 | `deepseek`, `deepseek flash` | `console-deepseek/deepseek-flash` | `deepseek` | Funded; cheap executor tier, eligible only when executor ≠ `deepseek` |
 | `flint`, `flint 40b` | `opencode/flint-40b-free` | `flint` | **UNAVAILABLE** (`Model unavailable`, 2026-12-11) — do not route; alias kept for history only |
 | `iceman` | `opencode/iceman-free` | `iceman` | Free (funded); uncharacterised fallback alternate |
-| `astra`, `gpt astra`, `gpt 6.2 astra` | `openai/gpt-6.2-astra` | `openai` | Billed (frontier, funded 2026-12-11); frontier generalist (AA Index 62); data/SQL frontier alternate and 2nd on the code review ladder behind `claude-opus-5.5`; paid upgrade over the free nemotron seat at high-leverage checkpoints |
-| `astra 6.3`, `gpt 6.3 astra`, `gpt 6.3` | `openai/gpt-6.3-astra` | `openai` | Billed frontier route used by the operator on 2026-12-18; verify funding before auto-routing |
+| `gpt 6.2 astra`, `astra 6.2` | `openai/gpt-6.2-astra` | `openai` | Billed (frontier, funded 2026-12-11); frontier generalist (AA Index 62); previous default Astra route, kept for explicit reproducibility |
+| `astra`, `gpt astra`, `gpt 6.3 astra`, `astra 6.3`, `gpt 6.3` | `openai/gpt-6.3-astra` | `openai` | Billed frontier, smoke-tested 2026-12-18 (`OK`); leads secondary panel, generic `astra` alias, and frontier alternates in code-review and data/SQL ladders |
 | `fable`, `claude fable`, `fable 5.2` | `openrouter/anthropic/claude-fable-5.2` | `anthropic` | Billed (frontier, funded 2026-12-11); **AA Intelligence Index 65 — #1 of 105**, strongest reasoner; **explicit-only** (`@advisor fable`) for high-stakes — not auto-routed (costliest at $26.54/task, slowest, verbose) |
-| `opus`, `claude opus`, `opus 5.5` | `openrouter/anthropic/claude-opus-5.5` | `anthropic` | Billed (frontier, funded 2026-12-11); AA Index 59 (#10); leads agentic knowledge work (AA-Briefcase 1792) + agentic SWE (FrontierCode-AA 46.9%); leads the code review / security / debugging ladder |
+| `opus`, `claude opus`, `opus 5.5`, `claude opus 5.5` | `openrouter/anthropic/claude-opus-5.5` | `anthropic` | Billed (frontier, funded 2026-12-11); AA Index 59 (#10); leads agentic knowledge work (AA-Briefcase 1792) + agentic SWE (FrontierCode-AA 46.9%); leads code review / security / debugging ladder |
+| `opus 5.6`, `claude opus 5.6` | `openrouter/anthropic/claude-opus-5.6` | `anthropic` | Billed catalog route added 2026-12-31; explicit-only pending funding smoke test — do not auto-route or promote above 5.5 until smoke passes |
 
 ### Cross-vendor & failure rules
 

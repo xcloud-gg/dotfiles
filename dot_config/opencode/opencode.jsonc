@@ -1,10 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "default_agent": "loki",
 
   // Cost-aware default: a cheap, fast frontier executor. Strong models are
   // pinned per-specialist and per-advisor instead of driving every turn.
   // Root `model` takes provider/model without `#variant`; agents select variants.
-  "model": "console-deepseek/deepseek-flash",
+  "model": "opencode/nemotron-3.5-lightning-free",
 
   // Format files after edits when a project formatter is available.
   "formatter": true,
@@ -40,10 +41,10 @@
   // an unauthenticated provider route.
   "agents": {
     "explore": {
-      "model": "console-deepseek/deepseek-flash"
+      "model": "opencode/nemotron-3.5-lightning-free"
     },
     "general": {
-      "model": "console-deepseek/deepseek-flash"
+      "model": "opencode/nemotron-3.5-lightning-free"
     }
   },
 
