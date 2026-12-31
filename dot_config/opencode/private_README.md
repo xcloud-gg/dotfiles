@@ -1,6 +1,6 @@
 # OpenCode global setup
 
-A curated, V2-native configuration for OpenCode V2 (2.5.x). Everything here is
+A curated, V2-native configuration for OpenCode V2 (2.7.x). Everything here is
 global and applies to every project.
 
 ## Layout
@@ -11,7 +11,7 @@ global and applies to every project.
 ├── cli.json            # terminal UI preferences
 ├── AGENTS.md           # global operating instructions (always loaded)
 ├── .gitignore          # keeps service.json and logs out of git
-├── agents/             # 19 configured agent files (plus built-in build/plan/explore/general)
+├── agents/             # 20 configured agent files (plus built-in build/plan/explore/general)
 ├── commands/           # 25 slash commands (single auto-routing /advisor)
 ├── plugins/            # local plugins including the single-entry Advisor palette menu
 └── skills/             # 70 skill directories
@@ -38,6 +38,7 @@ machine-local password in cleartext, is mode `600`, and is listed in
 | `frontend` | subagent | `opencode/nemotron-3.5-lightning-free` | Builds and verifies frontend UI with accessibility, responsiveness, and real browser checks |
 | `implementer` | subagent | `opencode/deepseek-v4.1-flash-free` | Bounded coding subagent: smallest correct diff, existing conventions, tests actually run, evidence reported. |
 | `lead` | primary | `opencode/nemotron-3.5-lightning-free` | Orchestrates large tasks by delegating exploration, implementation, review, and verification |
+| `loki` | primary | `opencode/nemotron-3.5-lightning-free` | Main agent and host maintainer for **loki** (Debian 13 + Hyprland): workstation health, chezmoi dotfiles, desktop/tooling, power/thermal, host troubleshooting. This is the global `default_agent` on this host. Canonical file: `/opt/xcloud/agents/open-loki-agent/.opencode/agents/loki.md`; `agents/loki.md` here is a chezmoi-managed symlink to it. Project folder: `~/xCloud/loki` → `/opt/xcloud/agents/open-loki-agent`. |
 | `refactorer` | subagent | `opencode/nemotron-3.5-lightning-free` | Performs safe, behavior-preserving refactors with tests after each step |
 | `researcher` | subagent | `opencode/muse-ember-1.1-free#high` | Read-only evidence synthesis across local files and the web. Cites sources, separates fact from inference,… |
 | `reviewer` | subagent | `opencode/muse-ember-1.1-free#medium` | Read-only code/diff reviewer. Severity-ordered findings with file:line evidence; never edits, never approve… |
